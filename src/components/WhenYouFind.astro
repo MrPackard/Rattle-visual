@@ -5,6 +5,15 @@ interface Props { rows: Row[] }
 const { rows } = Astro.props;
 const stages = ['Al compilar', 'Al testear', 'En producción'];
 ---
+<ul class="cards">
+  {rows.map((r) => (
+    <li class={`card ${r.tone}`}>
+      <b>{r.who}</b>
+      <span class="stage">{stages[r.stage]}</span>
+      <span class="note">{r.note}</span>
+    </li>
+  ))}
+</ul>
 <div class="scroll">
   <table class="t">
     <caption class="visually-hidden">Cuándo te enterás del error con cada enfoque</caption>
@@ -25,12 +34,24 @@ const stages = ['Al compilar', 'Al testear', 'En producción'];
   </table>
 </div>
 <style>
-  .scroll { overflow-x: auto; }
+  .scroll { overflow-x: auto; position: relative; }
+  th, td { position: relative; }
   .t { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 640px; font-size: 16px; }
   th, td { border-bottom: 1px solid var(--line); padding: 14px 12px; text-align: left; vertical-align: middle; }
   thead th { color: var(--muted); font: 600 13px var(--mono); text-transform: uppercase; }
   tbody tr:last-child th, tbody tr:last-child td { border-bottom: none; }
   .hit { font-weight: 600; }
   .hit.plain { color: var(--fg); font-weight: 400; }
+  .cards { display: none; list-style: none; margin: 0; padding: 0; }
+  @media (max-width: 640px) {
+    .scroll { display: none; }
+    .cards { display: grid; gap: 8px; }
+    .card { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 14px 16px; border-radius: 12px; background: var(--raised); }
+    .card .stage { font: 12px var(--mono); color: var(--muted); text-transform: uppercase; align-self: center; }
+    .card .note { grid-column: 1 / -1; }
+    .card.bad .note { color: var(--fail); font-weight: 600; }
+    .card.ok { border: 1px solid var(--proof); }
+    .card.ok b, .card.ok .note { color: var(--proof); }
+  }
   .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>

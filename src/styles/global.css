@@ -27,11 +27,13 @@ body { margin: 0; background: var(--bg); color: var(--fg); font: 17px/1.6 var(--
 a { color: var(--proof); }
 a:hover { color: #f1ffb8; }
 code { font-family: var(--mono); font-size: 0.9em; }
+/* Sin ligaduras: el código se muestra tal cual (!= no se dibuja como ≠). */
+code, pre { font-variant-ligatures: none; font-feature-settings: 'liga' 0, 'calt' 0; }
 .wrap { max-width: 1200px; margin: 0 auto; padding: 0 32px; }
 .section { padding-bottom: 140px; scroll-margin-top: 24px; }
 .kicker { margin: 0; font: 14px var(--mono); letter-spacing: 0.04em; color: var(--proof); }
 .kicker.fail { color: var(--fail); }
-.sec-h { margin: 12px 0 24px; font: 800 52px/1.05 var(--display); }
+.sec-h { margin: 12px 0 24px; font: 800 clamp(26px, 6.5vw, 52px)/1.08 var(--display); overflow-wrap: break-word; hyphens: auto; }
 .lead { margin: 0 0 40px; max-width: 760px; font-size: 19px; color: var(--fg-soft); }
 .prose { max-width: 760px; color: var(--fg-soft); }
 .prose strong { color: var(--fg); }
@@ -41,6 +43,5 @@ code { font-family: var(--mono); font-size: 0.9em; }
 .bad { color: var(--fail); }
 @media (max-width: 760px) {
   .wrap { padding: 0 20px; }
-  .sec-h { font-size: 34px; }
   .section { padding-bottom: 96px; }
 }

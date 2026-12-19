@@ -21,13 +21,12 @@ import { rattleSource } from '../lib/sources';
   .hero { padding-top: 56px; padding-bottom: 96px; display: flex; flex-wrap: wrap; gap: 48px; align-items: flex-end; }
   .text { flex: 999 1 560px; min-width: 0; }
   .tag { margin: 0 0 24px; font: 14px var(--mono); color: var(--muted); letter-spacing: 0.08em; }
-  h1 { margin: 0; font: 900 84px/0.98 var(--display); letter-spacing: -0.02em; }
+  h1 { margin: 0; font: 900 clamp(32px, 8.5vw, 84px)/1 var(--display); letter-spacing: -0.02em; overflow-wrap: break-word; hyphens: auto; }
   h1 span { color: var(--proof); }
   .intro { margin: 32px 0 0; max-width: 620px; font-size: 20px; color: var(--fg-soft); }
   .forall { flex: 1 1 260px; max-width: 280px; }
   .forall svg { display: block; width: 100%; height: auto; fill: var(--proof); }
   @media (max-width: 760px) {
-    h1 { font-size: 44px; }
     .forall { max-width: 160px; }
   }
 </style>
