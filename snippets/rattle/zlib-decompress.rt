@@ -1,0 +1,8 @@
+pub fn decompress(stream: &[u8], out: &mut [u8]) -> Result<usize, Error>
+    ensures {
+        elim result [
+          | Ok n ↦ (n ≤ length out.new) × (twin.decode stream.now ≡ Some (take n out.new))
+          | Err Error.Invalid ↦ twin.decode stream.now ≡ None
+          | Err Error.TooSmall ↦ (all : List ℕ) → twin.decode stream.now ≡ Some all → length out.new < length all
+        ]
+    }
