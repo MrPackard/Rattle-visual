@@ -1,0 +1,30 @@
+pub root {𝓁} : root-needs {𝓁}
+root = record {
+  not_nan_mul-discriminant = λ known. square (coefficients known);
+  not_nan_mul-discriminant-2 = λ known. four_a (coefficients known);
+  not_nan_mul-discriminant-3 = λ known. four_a_c (coefficients known);
+  not_nan_sub-discriminant = λ known. difference (coefficients known);
+  returns-then-discriminant-lt0 = λ known.
+      ap (by_sign known.at-not_nan_mul-discriminant)
+        (sym known.if-discriminant-lt0.is ∙ ap (λ d. lt d zero) known.discriminant.is);
+  returns-then-discriminant-lt0-clause-not_nan = λ _. tt;
+  sqrt-requires = λ known.
+      ap (λ d. is_nan (sqrt binary64 d)) known.discriminant.is
+      ∙ is_false _ (square_root (coefficients known.at-not_nan_mul-discriminant) (not_negative known));
+  not_nan_sub-result = λ known.
+      subst (λ r. NotNan (sub binary64 r known.args.b)) (sym (root_is known))
+        (less_b (coefficients known.at-not_nan_mul-discriminant) (not_negative known.at-sqrt-requires));
+  not_nan_mul-result = λ known. two_a (coefficients known.at-not_nan_mul-discriminant);
+  not_nan_div-result = λ known.
+      let start = known.at-not_nan_mul-discriminant in
+      subst (λ r. NotNan (with_root start r)) (sym (root_is known))
+        (quotient (coefficients start) (not_negative known.at-sqrt-requires) known.ranges.a.0);
+  returns = λ known.
+      let start = known.at-not_nan_mul-discriminant in
+      ap (λ r. some (with_root start r)) (root_is known)
+      ∙ ap (by_sign start) (sym (not_negative known.at-sqrt-requires));
+  returns-clause-not_nan = λ known.
+      let start = known.at-not_nan_mul-discriminant in
+      ap (λ r. is_nan (with_root start r)) (root_is known)
+      ∙ is_false _ (quotient (coefficients start) (not_negative known.at-sqrt-requires) known.ranges.a.0);
+}

@@ -17,6 +17,7 @@ jobs:
       - run: npm ci
       - run: npm run check:snippets
       - run: npm run test:ts
+      - run: npm run test:site
       - run: npm run build
 
   rust:

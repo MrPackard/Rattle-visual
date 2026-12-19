@@ -1,0 +1,132 @@
+---
+// Los archivos del crate roots: cuáles hay que leer para saber qué promete y cuáles
+// chequea AnTT. Los datos están en src/data/crate-files.ts; las cantidades de líneas
+// se comparan con el repo oficial en `npm run check:snippets`.
+import CodeLines from './CodeLines.astro';
+import Term from './Term.astro';
+import { CRATE_FILES, totalLines } from '../data/crate-files';
+import manifest from '../../snippets/manifest.json';
+import { rattleSource } from '../lib/sources';
+import buildCode from '../../snippets/rattle/quadratic-build.bazel?raw';
+import rootCode from '../../snippets/rattle/quadratic-root.rt?raw';
+import specsCode from '../../snippets/rattle/quadratic-specs.antt?raw';
+import proofCode from '../../snippets/rattle/quadratic-proof-root.antt?raw';
+
+const PEEKS: Record<string, string> = {
+  'quadratic-build': buildCode,
+  'quadratic-root': rootCode,
+  'quadratic-specs': specsCode,
+  'quadratic-proof-root': proofCode,
+};
+const peek = (id: string) => {
+  const entry = manifest.snippets.find((s) => s.id === id);
+  if (!entry || !PEEKS[id]) throw new Error(`Sin vista previa para el fragmento ${id}`);
+  return { code: PEEKS[id], lines: entry.lines };
+};
+const longest = Math.max(...CRATE_FILES.map((f) => f.lines));
+const yours = totalLines('you');
+const machine = totalLines('machine');
+const first = 'src/lib.rt';
+const READER = { you: 'Lo leés vos', machine: 'Lo chequea AnTT' } as const;
+---
+<div class="widget files">
+  <p class="widget-label">Los archivos del ejemplo: qué leés vos y qué chequea la máquina</p>
+  <div class="cols">
+    <ul class="tree" role="list" aria-label="Archivos del crate roots">
+      <li class="dir">quadratic/roots/</li>
+      {CRATE_FILES.map((f) => (
+        <li class:list={['row', { nested: f.path.startsWith('proofs/') }]}>
+          {f.path === 'proofs/Lib.antt' && <span class="dir sub">proofs/</span>}
+          <button type="button" class:list={['file', f.reader]} data-file={f.path} aria-pressed={String(f.path === first)}>
+            <span class="path">{f.path.replace('proofs/', '')}</span>
+            <span class="bar" style={`--w: ${(f.lines / longest) * 100}%`}></span>
+            <span class="count">{f.lines}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
+
+    <div class="details" aria-live="polite">
+      {CRATE_FILES.map((f) => (
+        <article class="detail" data-detail={f.path} hidden={f.path !== first}>
+          <div class="top">
+            <code class="name">{f.path}</code>
+            <span class:list={['tag', f.reader === 'you' ? 'yours' : 'proved']}>{READER[f.reader]}</span>
+          </div>
+          <p>{f.role}</p>
+          {f.snippet ? (
+            <CodeLines
+              label={`Líneas ${peek(f.snippet).lines.join(' a ')} de ${f.lines}`}
+              code={peek(f.snippet).code}
+              maxHeight={250}
+            />
+          ) : (
+            <p class="quiet">Este no tiene vista previa acá. Está completo en el repo oficial.</p>
+          )}
+          <p class="source"><a href={f.href}>Abrir {f.path} en el repo de Rattle</a></p>
+        </article>
+      ))}
+    </div>
+  </div>
+
+  <div class="totals" role="img" aria-label={`${yours} líneas para leer, ${machine} líneas de demostraciones que chequea AnTT`}>
+    <div class="total you" style={`flex-grow: ${yours}`}><b>{yours}</b> líneas<br />las leés vos</div>
+    <div class="total machine" style={`flex-grow: ${machine}`}><b>{machine}</b> líneas de demostraciones<br />las chequea AnTT</div>
+  </div>
+  <p class="footnote">
+    Para saber qué promete un crate alcanza con leer sus contratos, su <Term id="specs"><code>specs/</code></Term>, las definiciones que
+    importan y su archivo de <Term id="bazel">Bazel</Term>, porque las demostraciones las chequea AnTT
+    (<a href={rattleSource('rattle/docs/GUIDE.md', 9, 17)}>guía</a>). Acá <code>specs/</code> importa definiciones de
+    afuera (<a href={rattleSource('rattle/tests/programs/quadratic/roots/specs/Lib.antt', 6, 12)}>líneas 6 a 12</a>):
+    la aritmética IEEE de la lógica de Rattle, sus enteros y la biblioteca de AnTT
+    (<a href={rattleSource('rattle/logic/floats/antt-project.json', 4, 10)}>dónde vive cada paquete</a>). Eso también
+    es parte de lo que el contrato dice. Las demostraciones no hace falta leerlas, pero alguien las tuvo que escribir.
+  </p>
+</div>
+
+<script>
+  for (const widget of document.querySelectorAll<HTMLElement>('.files')) {
+    const files = [...widget.querySelectorAll<HTMLButtonElement>('.file')];
+    const details = [...widget.querySelectorAll<HTMLElement>('.detail')];
+    for (const file of files) {
+      file.addEventListener('click', () => {
+        for (const other of files) other.setAttribute('aria-pressed', String(other === file));
+        for (const detail of details) detail.hidden = detail.dataset.detail !== file.dataset.file;
+      });
+    }
+  }
+</script>
+
+<style>
+  .files { display: flex; flex-direction: column; gap: 20px; }
+  .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 20px; align-items: start; }
+  .tree { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font: 14px var(--mono); }
+  .dir { color: var(--muted); }
+  .dir.sub { display: block; margin: 6px 0; }
+  .row.nested { padding-left: 20px; border-left: 1px solid var(--line-strong); margin-left: 8px; }
+  .file { width: 100%; min-height: 44px; display: grid; grid-template-columns: minmax(96px, 0.9fr) minmax(0, 1.3fr) 34px; gap: 10px; align-items: center; padding: 6px 12px; border: 1px solid var(--line); border-radius: 10px; background: transparent; color: var(--fg-soft); font: inherit; text-align: left; cursor: pointer; transition: border-color var(--fast), background-color var(--fast); }
+  .file:hover { border-color: var(--fg-soft); }
+  .file[aria-pressed='true'] { border-color: var(--fg); background: var(--raised); color: var(--fg); }
+  .file:focus-visible { outline: 3px solid var(--proof); outline-offset: 2px; }
+  .path { overflow-wrap: anywhere; }
+  .bar { height: 10px; border-radius: 5px; background: linear-gradient(var(--c), var(--c)) left / var(--w) 100% no-repeat, var(--line); }
+  .file.you { --c: var(--fg); }
+  .file.machine { --c: var(--proof); }
+  .count { text-align: right; color: var(--muted); }
+
+  .details { min-width: 0; }
+  .detail { display: flex; flex-direction: column; gap: 12px; }
+  .detail p { margin: 0; color: var(--fg-soft); }
+  .top { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+  .name { font: 600 16px var(--mono); color: var(--fg); }
+  .quiet { padding: 16px; border: 1px dashed var(--line-strong); border-radius: 12px; }
+
+  .totals { display: flex; gap: 6px; }
+  .total { flex-basis: 0; min-width: 96px; padding: 14px 16px; border-radius: 12px; font-size: 14px; line-height: 1.35; }
+  .total b { font: 800 26px var(--display); }
+  .total.you { border: 2px solid var(--fg); color: var(--fg); }
+  .total.machine { background: var(--proof); color: var(--bg); }
+  .footnote { margin: 0; max-width: 900px; }
+  @media (max-width: 900px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+  @media (prefers-reduced-motion: reduce) { .file { transition: none; } }
+</style>

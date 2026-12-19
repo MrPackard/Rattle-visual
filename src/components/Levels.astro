@@ -1,37 +1,49 @@
 ---
+import Pipeline from './Pipeline.astro';
+import Rich from './Rich.astro';
 import SectionHead from './SectionHead.astro';
+import Term from './Term.astro';
 import { rattleSource } from '../lib/sources';
 const guide = (from: number, to?: number) => rattleSource('rattle/docs/GUIDE.md', from, to);
 const steps = [
-  { n: 1, title: 'Dialecto Rust', text: 'Se demuestra que es seguro: sin comportamiento indefinido. Puede entrar en pánico, no terminar o imprimir mal.', href: guide(48) },
-  { n: 2, title: 'Rattle sin contrato', text: 'Cada +, /, índice u operación con floats pide una prueba: sin overflow, en rango, sin NaN.', href: guide(197, 211) },
-  { n: 3, title: 'Contratos', text: 'requires: lo que demuestra quien llama. ensures: lo que la función garantiza si termina.', href: guide(91, 92) },
-  { n: 4, title: '#[total]', text: 'No entra en pánico y termina, si ningún hilo queda sin CPU. Por eso no hace IO.', href: guide(93, 94) },
+  { n: 1, title: 'Dialecto Rust', text: 'Se demuestra que es seguro: sin {{comportamiento-indefinido|comportamiento indefinido}}. Puede entrar en pánico, no terminar o imprimir mal.', href: guide(48) },
+  { n: 2, title: 'Rattle sin contrato', text: 'Cada +, /, índice u operación con floats pide una prueba: sin overflow, sin dividir por cero, en rango, sin NaN.', href: guide(197, 211) },
+  { n: 3, title: 'Contratos', text: 'requires: lo que demuestra quien llama. ensures: lo que la función garantiza si devuelve.', href: guide(91, 92) },
+  { n: 4, title: '{{total|#[total]}}', text: 'No entra en pánico y termina, si ningún hilo queda sin CPU. Como una llamada al sistema puede quedar esperando, no hace IO.', href: guide(93, 94) },
 ];
 ---
 <section id="niveles" class="wrap section">
-  <SectionHead kicker="00 / NIVELES DE GARANTÍA">Cuánto te promete el compilador</SectionHead>
+  <SectionHead kicker="00 / CÓMO FUNCIONA">Qué se demuestra y qué se confía</SectionHead>
   <p class="lead">
+    Entre el código que escribís y el programa que corre en tu máquina hay varios pasos. Los
+    <Term id="contrato">contratos</Term> se demuestran en el medio, sobre el <Term id="mir">MIR</Term>. Un tramo de
+    ese camino está demostrado; en los otros se confía.
+  </p>
+  <Pipeline />
+
+  <h3 class="h3">Cuánto te promete el compilador</h3>
+  <p class="lead-in">
     Una forma de leerlo, nuestra y no de la documentación: cuanto más escribís en el contrato, más se demuestra.
   </p>
-  <ol class="steps">
+  <ol class="steps" role="list">
     {steps.map((s) => (
       <li class={`step s${s.n}`}>
         <span class="n">NIVEL {s.n}</span>
-        <b>{s.title}</b>
-        <span class="t">{s.text}</span>
-        <a class="src" href={s.href}>fuente</a>
+        <b><Rich text={s.title} /></b>
+        <span class="t"><Rich text={s.text} /></span>
+        <a class="src" href={s.href} aria-label={`Fuente del nivel ${s.n}`}>fuente</a>
       </li>
     ))}
   </ol>
   <p class="band">
-    <b>Debajo de todos los niveles:</b> lo que se demuestra es el MIR, la representación intermedia del compilador. Un
-    backend verificado lleva esa demostración al ejecutable x86-64, sobre un modelo de x86 y Linux, salvo que el
-    programa llame a código foráneo (<a href={rattleSource('rattle/README.md', 10)}>README</a>).
+    <b>Debajo de todos los niveles:</b> lo que se demuestra es el <Term id="mir">MIR</Term>. Un
+    <Term id="backend">backend</Term> verificado lleva esa demostración al ejecutable <Term id="x86">x86-64</Term>, sobre un modelo de x86 y
+    Linux, salvo que el programa llame a <Term id="codigo-foraneo">código foráneo</Term>
+    (<a href={rattleSource('rattle/README.md', 10)}>README</a>). Es el diagrama de arriba.
   </p>
 </section>
 <style>
-  .steps { list-style: none; margin: 32px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; }
+  .steps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; }
   .step { flex: 1 1 240px; padding: 24px; border-radius: 16px; display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; }
   .s1 { min-height: 220px; background: var(--step-1); }
   .s2 { min-height: 290px; background: var(--step-2); }
@@ -44,8 +56,10 @@ const steps = [
   .t { color: var(--fg-soft); }
   .s3 .t { color: var(--fg); }
   .s4 .t { color: var(--bg); }
+  /* Sobre el verde, el subrayado y el hover de una palabra del glosario no pueden ser verdes. */
+  .s4 :global(.term) { border-bottom-color: var(--bg); }
+  .s4 :global(.term:hover) { color: var(--bg); border-bottom-style: solid; }
   .src { font: 13px var(--mono); color: var(--muted); }
-  .lead { margin-bottom: 0; }
   .band { margin: 16px 0 0; padding: 20px 24px; border-radius: 16px; border: 1px solid var(--proof); color: var(--fg-soft); }
   .band b { color: var(--proof); }
   @media (max-width: 760px) { .step { min-height: 0 !important; } }

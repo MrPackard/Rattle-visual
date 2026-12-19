@@ -1,0 +1,322 @@
+---
+// El mapa de entradas: cada punto es una entrada real de root(a, b, 1). En "Tests"
+// el lector elige qué probar; en "Demostración" se ve la zona que cubre el contrato.
+// Los resultados salen de src/lib/input-map.ts, que tiene test.
+import { AXIS, MAP_C, mapCells, summarize, type AxisValue } from '../lib/input-map';
+import { formatFloat } from '../lib/floats';
+
+const cells = mapCells();
+const wide = summarize(cells);
+const narrow = summarize(cells.filter((c) => c.coarse));
+const rows = [...AXIS].reverse();
+
+// Tests que cualquiera escribiría primero: coeficientes 1, 0 y -1.
+const isSeed = (a: number, b: number) => Math.abs(a) === 1 && (Math.abs(b) === 1 || b === 0);
+// Las marcas de los ejes: los extremos, 1, -1 y 0.
+const hasTick = (v: AxisValue) => v.exponent === null || v.exponent === 0 || v.exponent === 308;
+const position = (i: number) => (i === 0 ? 'first' : i === AXIS.length - 1 ? 'last' : 'mid');
+---
+<section class="wrap map-wrap" aria-labelledby="mapa-titulo">
+  <div class="widget map" data-mode="tests">
+    <div class="top">
+      <p class="widget-label" id="mapa-titulo">Cada punto es una entrada real: root(a, b, {MAP_C})</p>
+      <div class="toggle" role="group" aria-label="Qué se comprueba">
+        <button type="button" class="btn" data-show="tests" aria-pressed="true">Tests</button>
+        <button type="button" class="btn proof" data-show="proof" aria-pressed="false">Demostración</button>
+      </div>
+    </div>
+
+    <div class="body">
+      <div class="plot">
+        <div class="y-axis" aria-hidden="true">
+          {rows.map((v, i) => (
+            <span class:list={['tick', { fine: !v.coarse }]}>{hasTick(v) && <span>{v.negative && '−'}{v.exponent ? <Fragment>10<sup>{v.exponent}</sup></Fragment> : v.exponent === 0 ? '1' : '0'}</span>}{i === 0 && <b>b</b>}</span>
+          ))}
+        </div>
+        <div class="grid" role="group" aria-label="Mapa de entradas. Con las flechas, Inicio y Fin te movés entre puntos, y con Enter probás el que tiene el foco.">
+          {cells.map((cell) => (
+            <button
+              type="button"
+              class:list={['dot', { fine: !cell.coarse, tested: isSeed(cell.a, cell.b), seed: isSeed(cell.a, cell.b) }]}
+              data-a={cell.a}
+              data-b={cell.b}
+              data-outcome={cell.outcome}
+              data-in={cell.inContract ? 'yes' : 'no'}
+              tabindex="-1"
+              aria-label={`a = ${formatFloat(cell.a)}, b = ${formatFloat(cell.b)}`}
+            ></button>
+          ))}
+        </div>
+        <div class="x-axis" aria-hidden="true">
+          {AXIS.map((v, i) => (
+            <span class:list={['tick', position(i), { fine: !v.coarse }]}>{hasTick(v) && <span>{v.negative && '−'}{v.exponent ? <Fragment>10<sup>{v.exponent}</sup></Fragment> : v.exponent === 0 ? '1' : '0'}</span>}</span>
+          ))}
+        </div>
+        <p class="x-name" aria-hidden="true">a: de −10<sup>308</sup> a 10<sup>308</sup>, casi todo el rango de un f64 →</p>
+      </div>
+
+      <div class="side">
+        <div class="readout" aria-live="polite">
+          <p class="call" data-out="call">Tocá un punto</p>
+          <p class="result" data-out="result" data-kind="idle">cada uno corre root con esos números</p>
+          <p class="why" data-out="why"></p>
+          <p class="contract when-proof" data-out="contract"></p>
+          <button type="button" class="btn quiet" data-action="steps" hidden>Ver este caso paso a paso ↓</button>
+        </div>
+        <div class="actions when-tests">
+          <button type="button" class="btn" data-action="random">Probar 20 al azar</button>
+          <button type="button" class="btn quiet" data-action="reset">Volver a empezar</button>
+        </div>
+        <ul class="legend when-tests" role="list" aria-label="Referencias">
+          <li><span class="key untested"></span>sin probar</li>
+          <li><span class="key ok"></span>devuelve un número, o "no hay raíz"</li>
+          <li><span class="key inf"></span>devuelve infinito</li>
+          <li><span class="key nan"></span>devuelve NaN</li>
+        </ul>
+        <ul class="legend when-proof" role="list" aria-label="Referencias">
+          <li><span class="key in"></span>dentro del contrato: demostrado sin NaN</li>
+          <li><span class="key in-inf"></span>dentro del contrato, y da infinito</li>
+          <li><span class="key out"></span>fuera del contrato</li>
+          <li><span class="key out-nan"></span>fuera del contrato, y da NaN</li>
+        </ul>
+      </div>
+    </div>
+
+    <p class="caption when-tests" aria-live="polite" data-out="status">
+      Arrancás con 6 tests de números comunes (1, 0 y −1), y todos pasan. ¿Dónde se rompe? Tocá otros puntos.
+    </p>
+    <p class="caption when-proof">
+      La demostración no prueba puntos: cubre toda la zona verde de una vez, incluidas las entradas que este mapa no
+      muestra, y garantiza que ninguna da NaN. Mirá dos cosas. Todos los NaN quedaron afuera, en lo rayado: un programa
+      verificado no puede llamar a root con esos valores, porque quien llama tiene que demostrar el requires. Y adentro hay
+      <span class="only-wide">{wide.infiniteInContract}</span><span class="only-narrow">{narrow.infiniteInContract}</span>
+      puntos que dan infinito: el contrato prohíbe NaN, no infinito.
+    </p>
+    <p class="footnote">
+      El mapa muestra <span class="only-wide">{wide.total}</span><span class="only-narrow">{narrow.total}</span> entradas
+      con c = {MAP_C}. Tres números de 64 bits admiten 2<sup>192</sup> combinaciones, más de 6 × 10<sup>57</sup>.
+      Los resultados los calcula el mismo código TypeScript que corren los tests de esta página; Rattle no corre en
+      el navegador.
+    </p>
+  </div>
+</section>
+
+<script>
+  import { formatFloat } from '../lib/floats';
+  import { dotLabel, gridTarget, MAP_C, type DotView } from '../lib/input-map';
+  import { checkRequires, firstBreak, outcomeKind, traceRoot, type OutcomeKind } from '../lib/root-trace';
+  import { ORIGIN_TEXT, requiresFailure } from '../lib/root-words';
+
+  const RANDOM_BATCH = 20;
+
+  function describe(a: number, b: number) {
+    const trace = traceRoot(a, b, MAP_C);
+    const kind = outcomeKind(trace.result);
+    const value = trace.result.kind === 'some' ? formatFloat(trace.result.value) : 'None';
+    const broken = kind === 'nan' || kind === 'infinite' ? firstBreak(trace, kind) : undefined;
+    let why = '';
+    if (broken?.origin) why = ORIGIN_TEXT[broken.origin];
+    else if (kind === 'none') why = 'El discriminante es negativo: no hay raíz real. None es la respuesta correcta.';
+    else if (trace.result.kind === 'some' && trace.result.value === 0)
+      why = `Ojo: 0 no es una raíz. Con x = 0 la ecuación da c, que acá es ${MAP_C}. Es la fórmula con cada paso redondeado.`;
+    return { kind, value, why };
+  }
+
+  function contractLine(a: number, b: number): string {
+    const check = checkRequires(a, b, MAP_C);
+    return check.holds ? 'Cumple el requires: está dentro de lo demostrado.' : `No cumple el requires: ${requiresFailure(check)}.`;
+  }
+
+  for (const map of document.querySelectorAll<HTMLElement>('.map')) {
+    const dots = [...map.querySelectorAll<HTMLButtonElement>('.dot')];
+    const out = (name: string) => map.querySelector<HTMLElement>(`[data-out="${name}"]`)!;
+    const stepsButton = map.querySelector<HTMLButtonElement>('[data-action="steps"]')!;
+    const visible = () => dots.filter((dot) => dot.offsetParent !== null);
+    const numbers = (dot: HTMLButtonElement) => ({ a: Number(dot.dataset.a), b: Number(dot.dataset.b) });
+    const grid = map.querySelector<HTMLElement>('.grid')!;
+    let selected: HTMLButtonElement | null = null;
+
+    /** El nombre de cada punto dice lo mismo que muestra su color en la vista actual. */
+    const labelDots = () => {
+      for (const dot of dots) {
+        const view: DotView = map.dataset.mode === 'proof' ? 'proof' : dot.classList.contains('tested') ? 'tested' : 'untested';
+        const cell = { ...numbers(dot), outcome: dot.dataset.outcome as OutcomeKind, inContract: dot.dataset.in === 'yes' };
+        dot.setAttribute('aria-label', dotLabel(cell, view));
+      }
+    };
+
+    const updateStatus = () => {
+      const shown = visible();
+      const tested = shown.filter((dot) => dot.classList.contains('tested'));
+      const nan = tested.filter((dot) => dot.dataset.outcome === 'nan').length;
+      const count = `Probaste ${tested.length} de ${shown.length} puntos.`;
+      const verdict =
+        nan === 0
+          ? 'Ninguno dio NaN. ¿Alcanza para decir que nunca falla?'
+          : `${nan === 1 ? 'Uno dio' : `${nan} dieron`} NaN. ¿Los encontraste todos? Con tests solo lo sabés probando cada punto.`;
+      out('status').textContent = `${count} ${verdict}`;
+      labelDots();
+    };
+
+    const select = (dot: HTMLButtonElement) => {
+      const { a, b } = numbers(dot);
+      const { kind, value, why } = describe(a, b);
+      selected?.classList.remove('selected');
+      selected = dot;
+      dot.classList.add('selected');
+      out('call').textContent = `root(${formatFloat(a)}, ${formatFloat(b)}, ${MAP_C})`;
+      out('result').textContent = `→ ${value}`;
+      out('result').dataset.kind = kind;
+      out('why').textContent = why;
+      out('contract').textContent = contractLine(a, b);
+      stepsButton.hidden = false;
+    };
+
+    const test = (dot: HTMLButtonElement) => {
+      dot.classList.add('tested');
+      updateStatus();
+    };
+
+    // Un solo punto recibe el foco con Tab; las flechas mueven el foco dentro del mapa.
+    const setTabStop = (dot: HTMLButtonElement) => {
+      for (const other of dots) other.tabIndex = -1;
+      dot.tabIndex = 0;
+    };
+    for (const dot of dots) {
+      dot.addEventListener('click', () => {
+        if (map.dataset.mode === 'tests') test(dot);
+        select(dot);
+        setTabStop(dot);
+      });
+    }
+    grid.addEventListener('keydown', (event) => {
+      const shown = visible();
+      // Cuántas columnas hay ahora: lo decide el CSS según el ancho de la pantalla.
+      const columns = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+      const target = gridTarget(event.key, shown.indexOf(document.activeElement as HTMLButtonElement), columns);
+      const next = target === null ? undefined : shown[target];
+      if (!next) return;
+      event.preventDefault();
+      setTabStop(next);
+      next.focus();
+    });
+    /** Si el punto que recibía el foco quedó oculto al cambiar el ancho, lo recibe el primero que se ve. */
+    const keepTabStop = () => {
+      const shown = visible();
+      if (shown.some((dot) => dot.tabIndex === 0)) return;
+      const first = shown.find((dot) => dot.classList.contains('seed')) ?? shown[0];
+      if (first) setTabStop(first);
+    };
+    window.matchMedia('(max-width: 760px)').addEventListener('change', keepTabStop);
+    keepTabStop();
+
+    map.querySelector('[data-action="random"]')!.addEventListener('click', () => {
+      const untested = visible().filter((dot) => !dot.classList.contains('tested'));
+      for (let i = 0; i < RANDOM_BATCH && untested.length > 0; i++) {
+        const [dot] = untested.splice(Math.floor(Math.random() * untested.length), 1);
+        dot.classList.add('tested');
+      }
+      updateStatus();
+    });
+
+    map.querySelector('[data-action="reset"]')!.addEventListener('click', () => {
+      for (const dot of dots) dot.classList.toggle('tested', dot.classList.contains('seed'));
+      updateStatus();
+    });
+
+    stepsButton.addEventListener('click', () => {
+      if (!selected) return;
+      const detail = { ...numbers(selected), c: MAP_C };
+      document.dispatchEvent(new CustomEvent('rattle:case', { detail }));
+    });
+
+    const modeButtons = map.querySelectorAll<HTMLButtonElement>('button[data-show]');
+    for (const button of modeButtons) {
+      button.addEventListener('click', () => {
+        map.dataset.mode = button.dataset.show;
+        for (const other of modeButtons) other.setAttribute('aria-pressed', String(other === button));
+        labelDots();
+      });
+    }
+    labelDots();
+  }
+</script>
+
+<style>
+  .map-wrap { padding-bottom: 120px; }
+  .map { display: flex; flex-direction: column; gap: 24px; --dot-edge: #2e2d27; }
+  .top { display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: center; }
+  .toggle { display: flex; gap: 8px; }
+  .body { display: flex; flex-wrap: wrap; gap: 32px 48px; align-items: flex-start; }
+
+  .plot { flex: 0 1 600px; min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px 12px; }
+  .grid { display: grid; grid-template-columns: repeat(19, minmax(0, 1fr)); gap: 6px; }
+  .y-axis { display: grid; grid-template-rows: repeat(19, minmax(0, 1fr)); gap: 6px; text-align: right; }
+  .x-axis { grid-column: 2; display: grid; grid-template-columns: repeat(19, minmax(0, 1fr)); gap: 6px; }
+  .tick { position: relative; font: 12px var(--mono); color: var(--muted); white-space: nowrap; line-height: 1; }
+  .y-axis .tick { display: flex; align-items: center; justify-content: flex-end; }
+  .y-axis b { position: absolute; right: 0; top: -22px; font-weight: 600; color: var(--fg-soft); }
+  .x-axis .tick { display: flex; justify-content: center; overflow: visible; }
+  .x-axis .tick.first { justify-content: flex-start; }
+  .x-axis .tick.last { justify-content: flex-end; }
+  .tick sup { font-size: 0.75em; line-height: 0; }
+  .x-name { grid-column: 2; margin: 0; font: 12px var(--mono); color: var(--muted); }
+
+  .dot { position: relative; aspect-ratio: 1; width: 100%; padding: 0; border-radius: 50%; border: 2px solid var(--dot-edge); background: transparent; cursor: pointer; transition: background-color 0.3s, border-color 0.3s; }
+  /* La zona que se puede tocar: 5px desde adentro del borde de 2px son 3px hacia afuera, la mitad del espacio entre puntos. No pisa la del vecino. */
+  .dot::after { content: ''; position: absolute; inset: -5px; }
+  .dot:hover { border-color: var(--fg-soft); }
+  .dot:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+  .dot.selected { outline: 2px solid var(--fg); outline-offset: 2px; }
+
+  [data-mode='tests'] .dot.tested { background: var(--fg); border-color: var(--fg); }
+  [data-mode='tests'] .dot.tested[data-outcome='infinite'] { background: transparent; border-color: var(--fail); }
+  [data-mode='tests'] .dot.tested[data-outcome='nan'] { background: var(--fail); border-color: var(--fail); }
+
+  [data-mode='proof'] .dot[data-in='yes'] { background: var(--proof); border-color: var(--proof); }
+  [data-mode='proof'] .dot[data-in='yes'][data-outcome='infinite'] { background: transparent; }
+  [data-mode='proof'] .dot[data-in='no'] { border-color: var(--line-strong); background: repeating-linear-gradient(45deg, var(--line-strong) 0 2px, transparent 2px 5px); }
+  [data-mode='proof'] .dot[data-in='no'][data-outcome='nan'] { border-color: var(--fail); background: repeating-linear-gradient(45deg, var(--fail) 0 2px, transparent 2px 5px); }
+
+  .side { flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+  .readout { padding: 20px; border-radius: 16px; background: var(--raised); display: flex; flex-direction: column; gap: 8px; align-items: flex-start; min-height: 190px; }
+  .readout p { margin: 0; }
+  .call { font: 14px var(--mono); color: var(--muted); overflow-wrap: anywhere; }
+  .result { font: 800 26px var(--display); overflow-wrap: anywhere; }
+  .result[data-kind='idle'] { font: 400 16px var(--body); color: var(--fg-soft); }
+  .result[data-kind='nan'], .result[data-kind='infinite'] { color: var(--fail); }
+  .why { font-size: 15px; color: var(--fg-soft); }
+  .contract { font: 13px var(--mono); color: var(--proof); }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 14px; color: var(--fg-soft); }
+  .legend li { display: flex; align-items: center; gap: 10px; }
+  .key { flex: none; width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--dot-edge); }
+  .key.ok { background: var(--fg); border-color: var(--fg); }
+  .key.inf { border-color: var(--fail); }
+  .key.nan { background: var(--fail); border-color: var(--fail); }
+  .key.in { background: var(--proof); border-color: var(--proof); }
+  .key.in-inf { border-color: var(--proof); }
+  .key.out { border-color: var(--line-strong); background: repeating-linear-gradient(45deg, var(--line-strong) 0 2px, transparent 2px 5px); }
+  .key.out-nan { border-color: var(--fail); background: repeating-linear-gradient(45deg, var(--fail) 0 2px, transparent 2px 5px); }
+
+  .caption { margin: 0; max-width: 900px; font-size: 18px; }
+  .footnote { margin: 0; max-width: 900px; }
+  [data-mode='tests'] .when-proof, [data-mode='proof'] .when-tests { display: none; }
+  .only-narrow { display: none; }
+
+  @media (max-width: 760px) {
+    .grid, .x-axis { grid-template-columns: repeat(11, minmax(0, 1fr)); }
+    .y-axis { grid-template-rows: repeat(11, minmax(0, 1fr)); }
+    .fine { display: none !important; }
+    .only-wide { display: none; }
+    .only-narrow { display: inline; }
+    .readout { min-height: 0; }
+    .caption { font-size: 17px; }
+  }
+  @media (max-width: 480px) {
+    /* En un celular cada punto se toca con el dedo: el mapa usa parte del margen del panel para que queden más grandes. */
+    .plot { margin-inline: -10px; column-gap: 6px; }
+    .tick { font-size: 11px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .dot { transition: none; } }
+</style>

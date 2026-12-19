@@ -1,0 +1,214 @@
+---
+// Las 12 metas de root: qué parte del código genera cada una, qué hay que demostrar,
+// qué datos usa la demostración del repo y con qué campo de proofs/Root.antt la cierra.
+// Los datos están en src/data/root-goals.ts, con test contra los fragmentos oficiales.
+import CodeLines from './CodeLines.astro';
+import { BODY_LINES, BODY_MARKS, FACT_LABELS, GOALS, goalsUsing, type Fact, type GoalKind } from '../data/root-goals';
+import { sliceLines } from '../lib/marks';
+import { rattleSource, snippetSource } from '../lib/sources';
+import rootCode from '../../snippets/rattle/quadratic-root.rt?raw';
+import proofCode from '../../snippets/rattle/quadratic-proof-root.antt?raw';
+import sqrtCode from '../../snippets/rattle/core-sqrt.rt?raw';
+
+const body = sliceLines(rootCode, ...BODY_LINES);
+const derivation = (from: number, to?: number) => rattleSource('rattle/compiler/proving/derivation/README.md', from, to);
+const noNan = (lines: readonly [number, number]) =>
+  rattleSource('rattle/tests/programs/quadratic/roots/proofs/NoNan.antt', lines[0], lines[1]);
+
+const KINDS: Record<GoalKind, { label: string; text: string; sources: { label: string; href: string }[] }> = {
+  'float-op': {
+    label: 'una cuenta con floats',
+    text: 'Cada operación aritmética con floats deja una meta: demostrar que no da NaN. El nombre lleva la variable que recibe el valor: discriminant, para las cuentas de la primera línea. Las de la última línea no se guardan en ninguna variable del código, y sus metas llevan result. Si un nombre se repite, los siguientes suman un número.',
+    sources: [
+      { label: 'cómo se nombra', href: derivation(44) },
+      { label: 'los nombres repetidos', href: derivation(139) },
+    ],
+  },
+  'call-requires': {
+    label: 'el requires de una llamada',
+    text: 'Llamar a una función obliga a demostrar su requires. Acá es el de sqrt, de la biblioteca de Rattle.',
+    sources: [{ label: 'fuente', href: derivation(49) }],
+  },
+  returns: {
+    label: 'una cláusula del ensures',
+    text: 'Cada return tiene que cumplir cada cláusula del ensures. La cláusula que se llama value da la meta returns (es el nombre que también recibe una primera cláusula sin nombre); las demás, returns-clause- y su nombre. Un return que está dentro de una rama suma el nombre de esa rama.',
+    sources: [
+      { label: 'cómo se nombra', href: derivation(99) },
+      { label: 'la rama en el nombre', href: derivation(139) },
+    ],
+  },
+};
+const facts = Object.keys(FACT_LABELS) as Fact[];
+const nonzeroGoals = goalsUsing('nonzero-a');
+---
+<div class="widget goals">
+  <p class="widget-label">Cada cuenta deja una deuda: las {GOALS.length} metas de root</p>
+  <div class="cols">
+    <div class="left">
+      <div class="body">
+        <CodeLines label="Rattle · el cuerpo de root" note="tocá lo subrayado" code={body} marks={BODY_MARKS} markHint="ver la meta que deja esta parte" />
+      </div>
+      <ol class="list" role="list" aria-label="Las metas, en el orden del registro">
+        {GOALS.map((goal, i) => (
+          <li>
+            <button type="button" class="goal" data-goal={i} data-mark={goal.mark} data-uses={goal.uses.join(' ')} aria-pressed="false">
+              <span class="n">{i + 1}</span><span>{goal.short}</span>
+            </button>
+          </li>
+        ))}
+      </ol>
+    </div>
+
+    <div class="right">
+      <p class="vh" role="status" data-out="summary"></p>
+      <div class="panels">
+        {GOALS.map((goal, i) => (
+          <article class="panel" data-panel={i} data-lines={goal.lines.join('-')} hidden={i !== 0}>
+            <p class="k">Meta {i + 1} de {GOALS.length} · {KINDS[goal.kind].label}</p>
+            <p class="name"><code>{goal.name}</code></p>
+            <p class="claim"><b>Hay que demostrar:</b> {goal.claim}</p>
+            <p>{KINDS[goal.kind].text} ({KINDS[goal.kind].sources.map((s, n) => <Fragment>{n > 0 && ', '}<a href={s.href}>{s.label}</a></Fragment>)})</p>
+            {goal.kind === 'call-requires' && (
+              <figure class="mini">
+                <figcaption>Rattle · sqrt, en la biblioteca</figcaption>
+                <pre>{sqrtCode.replace(/\n$/, '')}</pre>
+                <a href={snippetSource('core-sqrt')}>Fuente: library/core/src/num.rt</a>
+              </figure>
+            )}
+            <div class="uses">
+              <b>Qué usa la demostración del repo:</b>
+              {goal.uses.length === 0 ? (
+                <span>nada, sale sola.</span>
+              ) : (
+                <ul role="list">{goal.uses.map((fact) => <li class="tag trusted">{FACT_LABELS[fact]}</li>)}</ul>
+              )}
+            </div>
+            {goal.lemma && (
+              <p>El lema que hace el trabajo: <a href={noNan(goal.lemma.lines)}><code>{goal.lemma.name}</code>, en proofs/NoNan.antt</a>.</p>
+            )}
+          </article>
+        ))}
+      </div>
+      <div class="walk">
+        <button type="button" class="btn quiet" data-walk="-1">← Anterior</button>
+        <button type="button" class="btn" data-walk="1">Siguiente meta →</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="record">
+    <CodeLines label="AnTT · roots/proofs/Root.antt" note="el registro: un campo por meta" code={proofCode} maxHeight={300} />
+    <p class="source"><a href={snippetSource('quadratic-proof-root')}>Fuente: roots/proofs/Root.antt</a></p>
+  </div>
+
+  <div class="facts">
+    <p><b>¿Para qué sirve cada dato?</b> Tocá uno y mirá qué metas lo usan.</p>
+    <div class="chips" role="group" aria-label="Datos que usan las demostraciones">
+      {facts.map((fact) => (
+        <button type="button" class="chip" data-fact={fact} aria-pressed="false">{FACT_LABELS[fact]} · {goalsUsing(fact).length}</button>
+      ))}
+    </div>
+    <p class="footnote">
+      "a no es cero" lo usan solo las metas {nonzeroGoals.join(' y ')}: la de la división y la cláusula
+      <code>not_nan</code> del último <code>return</code>, que se demuestran con el mismo lema. Ese lema necesita el
+      dato para mostrar que 2·a no es cero (<a href={noNan([144, 170])}>proofs/NoNan.antt</a>). Los datos son lo que el
+      compilador anota en cada paso del camino: el requires al empezar, cómo se calculó cada variable, hacia dónde fue
+      cada <code>if</code>, lo que garantiza cada función llamada y el rango del tipo de cada argumento
+      (<a href={derivation(80, 92)}>qué sabe una meta</a>, <a href={derivation(101)}>los rangos</a>).
+    </p>
+    <p class="footnote">
+      Una demostración es un valor de un tipo que arma el compilador, con un campo por meta: demostrar una función es
+      como completar un struct (<a href={rattleSource('rattle/docs/GUIDE.md', 160)}>guía</a>). En este ejemplo los
+      {GOALS.length} campos están escritos a mano. Un crate puede poner una táctica por defecto, que intenta cada meta
+      que nadie demostró a mano (<a href={rattleSource('rattle/docs/GUIDE.md', 165)}>guía</a>). Con floats no alcanza:
+      no prueba ni <code>a * 2.0</code>, porque un argumento float puede ser NaN
+      (<a href={rattleSource('rattle/docs/REFERENCE.md', 413)}>referencia</a>).
+    </p>
+  </div>
+</div>
+
+<script>
+  for (const widget of document.querySelectorAll<HTMLElement>('.goals')) {
+    const goals = [...widget.querySelectorAll<HTMLButtonElement>('.goal')];
+    const panels = [...widget.querySelectorAll<HTMLElement>('.panel')];
+    const marks = [...widget.querySelectorAll<HTMLButtonElement>('.body .mark')];
+    const recordLines = [...widget.querySelectorAll<HTMLElement>('.record .line')];
+    const scroller = widget.querySelector<HTMLElement>('.record pre')!;
+    const chips = [...widget.querySelectorAll<HTMLButtonElement>('.chip[data-fact]')];
+    const summary = widget.querySelector<HTMLElement>('[data-out="summary"]')!;
+    let active = 0;
+
+    const activate = (index: number) => {
+      active = (index + goals.length) % goals.length;
+      const [from, to] = panels[active].dataset.lines!.split('-').map(Number);
+      panels.forEach((panel, i) => (panel.hidden = i !== active));
+      goals.forEach((goal, i) => goal.setAttribute('aria-pressed', String(i === active)));
+      for (const mark of marks) mark.setAttribute('aria-pressed', String(mark.dataset.mark === goals[active].dataset.mark));
+      recordLines.forEach((line, i) => line.classList.toggle('is-on', i + 1 >= from && i + 1 <= to));
+      // Centra el campo dentro del panel, sin mover la página.
+      const first = recordLines[from - 1];
+      scroller.scrollTop = Math.max(0, first.offsetTop - scroller.clientHeight / 3);
+      // A un lector de pantalla se le anuncia qué meta quedó a la vista, no el panel entero.
+      const text = (selector: string) => panels[active].querySelector(selector)?.textContent?.trim() ?? '';
+      summary.textContent = `${text('.k')}. ${text('.claim')}`;
+    };
+
+    goals.forEach((goal, i) => goal.addEventListener('click', () => activate(i)));
+    for (const mark of marks) {
+      mark.addEventListener('click', () => {
+        // Una parte del código puede dejar más de una meta: tocarla de nuevo pasa a la siguiente.
+        const own = goals.flatMap((goal, i) => (goal.dataset.mark === mark.dataset.mark ? [i] : []));
+        const next = own[(own.indexOf(active) + 1) % own.length];
+        if (next !== undefined) activate(next);
+      });
+    }
+    for (const button of widget.querySelectorAll<HTMLButtonElement>('[data-walk]')) {
+      button.addEventListener('click', () => activate(active + Number(button.dataset.walk)));
+    }
+    for (const chip of chips) {
+      chip.addEventListener('click', () => {
+        const isOn = chip.getAttribute('aria-pressed') === 'true';
+        for (const other of chips) other.setAttribute('aria-pressed', String(other === chip && !isOn));
+        for (const goal of goals) {
+          const uses = (goal.dataset.uses ?? '').split(' ').includes(chip.dataset.fact!);
+          goal.classList.toggle('is-used', !isOn && uses);
+        }
+      });
+    }
+    activate(0);
+  }
+</script>
+
+<style>
+  .goals { display: flex; flex-direction: column; gap: 20px; }
+  .cols { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+  .left, .right, .record { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+  .record { gap: 0; }
+  .record :global(pre), .body :global(pre) { position: relative; }
+  .list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px; }
+  .goal { width: 100%; min-height: 40px; display: flex; align-items: center; gap: 10px; padding: 6px 12px; border: 1px solid var(--line-strong); border-radius: 10px; background: transparent; color: var(--fg-soft); font: 13px var(--mono); text-align: left; cursor: pointer; transition: background-color var(--fast), border-color var(--fast); }
+  .goal:hover { border-color: var(--fg-soft); }
+  .goal .n { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--line); color: var(--fg); font-weight: 600; font-size: 12px; }
+  .goal[aria-pressed='true'] { border-color: var(--proof); color: var(--fg); background: rgb(215 255 58 / 0.1); }
+  .goal[aria-pressed='true'] .n { background: var(--proof); color: var(--bg); }
+  .goal.is-used { border-color: var(--fg); border-style: dashed; color: var(--fg); }
+  .goal:focus-visible { outline: 3px solid var(--proof); outline-offset: 2px; }
+
+  .panel { padding: 20px; border-radius: 16px; background: var(--raised); display: flex; flex-direction: column; gap: 10px; }
+  .panel p { margin: 0; font-size: 15px; color: var(--fg-soft); }
+  .panel b { color: var(--fg); }
+  .panel .k { font: 13px var(--mono); text-transform: uppercase; letter-spacing: 0.02em; color: var(--muted); }
+  .panel .name code { font: 600 15px var(--mono); color: var(--proof); overflow-wrap: anywhere; }
+  .panel .claim { font-size: 17px; color: var(--fg); }
+  .uses { font-size: 15px; color: var(--fg-soft); display: flex; flex-direction: column; gap: 8px; }
+  .uses ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  .mini { margin: 0; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); font: 13px var(--mono); }
+  .mini figcaption { font-weight: 600; margin-bottom: 6px; }
+  .mini pre { margin: 0 0 6px; overflow-x: auto; color: var(--code); font: 12px/1.7 var(--mono); }
+  .walk { display: flex; flex-wrap: wrap; gap: 8px; }
+  .facts p { margin: 0 0 10px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .facts .footnote { margin-top: 14px; max-width: 900px; }
+  @media (max-width: 900px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+  @media (prefers-reduced-motion: reduce) { .goal { transition: none; } }
+</style>

@@ -1,0 +1,46 @@
+---
+// Código oficial línea por línea, con partes que se pueden tocar. El texto no se
+// modifica: las marcas salen de src/lib/marks.ts, que frena el build si una marca no
+// encuentra su texto. Los elementos interactivos encienden líneas con la clase
+// `is-on` (o `is-bad`, para la línea donde algo falla) y marcas con `aria-pressed`.
+// El panel recibe el foco porque el código largo se desplaza adentro: así se lo puede
+// recorrer con las flechas del teclado.
+import { segmentLines, type MarkSpec } from '../lib/marks';
+interface Props {
+  label: string;
+  note?: string;
+  code: string;
+  marks?: readonly MarkSpec[];
+  /** Qué hace tocar una marca, para quien no ve la pantalla: completa el nombre del botón, que si no sería solo un trozo de código. */
+  markHint?: string;
+  /** Alto máximo en píxeles. Si el código es más largo, se desplaza dentro del panel. */
+  maxHeight?: number;
+}
+const { label, note, code, marks = [], markHint, maxHeight } = Astro.props;
+const markLabel = (text: string) => (markHint ? `${text.trim()}: ${markHint}` : undefined);
+const lines = segmentLines(code, marks);
+const style = maxHeight ? `max-height: ${maxHeight}px` : undefined;
+---
+<figure class="cl">
+  <figcaption class="bar">
+    <span>{label}</span>
+    {note && <span class="note">{note}</span>}
+  </figcaption>
+  <pre class="code" style={style} tabindex="0" role="group" aria-label={`Código: ${label}`}><code>{lines.map((segments, i) => <span class="line" data-line={i + 1}>{segments.map((s) => s.mark ? <button type="button" class="mark" data-mark={s.mark} aria-pressed="false" aria-label={markLabel(s.text)}>{s.text}</button> : s.text === '' ? ' ' : s.text)}</span>)}</code></pre>
+</figure>
+<style>
+  .cl { margin: 0; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); overflow: hidden; min-width: 0; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--line); font: 600 13px var(--mono); }
+  .note { color: var(--muted); font-weight: 400; }
+  .code { margin: 0; padding: 16px 0; overflow: auto; color: var(--code); font: 13px/1.9 var(--mono); }
+  .code:focus-visible { outline: 3px solid var(--proof); outline-offset: -3px; }
+  .code code { font-size: inherit; }
+  .line { display: block; white-space: pre; min-width: 100%; width: max-content; padding: 0 16px; border-left: 3px solid transparent; }
+  .line.is-on { background: rgb(215 255 58 / 0.13); border-left-color: var(--proof); color: var(--fg); }
+  .line.is-bad { background: rgb(255 91 31 / 0.16); border-left-color: var(--fail); color: var(--fg); }
+  .mark { padding: 1px 3px; margin: 0 -1px; border: 0; border-bottom: 2px solid var(--proof); border-radius: 4px 4px 0 0; background: rgb(215 255 58 / 0.1); color: var(--fg); font: inherit; white-space: pre; cursor: pointer; transition: background-color var(--fast), color var(--fast); }
+  .mark:hover { background: rgb(215 255 58 / 0.28); }
+  .mark[aria-pressed='true'] { background: var(--proof); color: var(--bg); }
+  .mark:focus-visible { outline: 3px solid var(--fg); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { .mark { transition: none; } }
+</style>

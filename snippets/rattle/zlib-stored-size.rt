@@ -1,0 +1,7 @@
+/// The size of a stream that only stores the data: 6 more bytes for itself, and 5 for each block of up to 65535.
+/// It allows an empty block after a full one.
+pub fn stored_size(data: &[u8]) -> usize
+    ensures { result ≡ twin.stored_size (length data.now) }
+{
+    6 + data.len() + 5 * (data.len() / 65535 + 1)
+}

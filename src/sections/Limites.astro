@@ -1,40 +1,60 @@
 ---
 import CodePanel from '../components/CodePanel.astro';
+import ContractMatrix from '../components/ContractMatrix.astro';
+import Rich from '../components/Rich.astro';
 import SectionHead from '../components/SectionHead.astro';
+import Term from '../components/Term.astro';
+import { plainText } from '../lib/rich-text';
 import { rattleSource, snippetSource } from '../lib/sources';
 import decompress from '../../snippets/rattle/zlib-decompress.rt?raw';
 import cliDecode from '../../snippets/rattle/zlib-cli-decode.rt?raw';
 
-const threat = (line: number) => rattleSource('rattle/docs/THREAT_MODEL.md', line);
+const threat = (from: number, to?: number) => rattleSource('rattle/docs/THREAT_MODEL.md', from, to);
+const details = (line: number) => rattleSource('rattle/docs/THREAT_MODEL_DETAILS.md', line);
 const zlibReadme = rattleSource('rattle/examples/zlib/README.md', 49);
 const repo = 'https://github.com/MrPackard/Rattle-visual/blob/main';
-const trusted = [
-  { title: 'El verificador', text: 'El núcleo, el elaborador y el cache de AnTT. Nadie leyó todavía el núcleo línea por línea.', href: threat(21) },
-  { title: 'El front end', text: 'El paso del código fuente al MIR, que es lo que se demuestra. Un error ahí demuestra otro programa, y tiene bugs conocidos.', href: threat(22) },
-  { title: 'La máquina', text: 'El modelo de x86 y Linux: testeado contra los reales, no demostrado.', href: rattleSource('README.md', 74) },
-  { title: 'El compilador y el build', text: 'El ejecutable rattle no está verificado, ni Bazel ni sus caches.', href: threat(26) },
-  { title: 'Código en C', text: 'El contrato de una función foránea se toma como axioma. Uno falso anula todas las garantías.', href: threat(45) },
+interface Trusted {
+  title: string;
+  text: string;
+  /** La primera es la fuente de la tarjeta; las demás llevan su propio nombre. */
+  sources: { label: string; href: string }[];
+}
+// La lista de "What is trusted" del modelo de amenazas (líneas 21 a 27), más el código foráneo (línea 45).
+const trusted: Trusted[] = [
+  { title: 'El verificador', text: 'El núcleo, el elaborador y el cache de AnTT. Nadie leyó todavía el núcleo línea por línea.', sources: [{ label: 'fuente', href: threat(21) }] },
+  {
+    title: 'El {{frontend|front end}}',
+    text: 'El paso del código fuente al MIR, que es lo que se demuestra. Un error ahí demuestra otro programa, y tiene bugs conocidos.',
+    sources: [{ label: 'fuente', href: threat(22) }, { label: 'los bugs conocidos', href: threat(61, 63) }],
+  },
+  {
+    title: 'Las definiciones',
+    text: 'El significado del MIR, las definiciones de la lógica y los enunciados de los teoremas. También los contratos de la biblioteca estándar, que son los que descartan los errores de memoria del heap.',
+    sources: [{ label: 'fuente', href: threat(23) }],
+  },
+  { title: 'La máquina', text: 'El modelo de x86 y Linux: que coincida con los reales está testeado, no demostrado.', sources: [{ label: 'fuente', href: rattleSource('README.md', 74) }] },
+  { title: 'El que arma el ejecutable', text: 'El "driver": el código que llama a AnTT, actúa según su respuesta y escribe el archivo ejecutable.', sources: [{ label: 'fuente', href: threat(25) }] },
+  { title: 'El compilador y el build', text: 'El ejecutable rattle no está verificado, ni Bazel ni sus caches.', sources: [{ label: 'fuente', href: threat(26, 27) }] },
+  { title: 'Código en C', text: 'El contrato de una función foránea se toma como {{axioma|axioma}}. Uno falso anula todas las garantías.', sources: [{ label: 'fuente', href: threat(45) }] },
 ];
 ---
 <section id="limites" class="wrap section">
   <SectionHead kicker="03 / LÍMITES" tone="fail">Demostrado no es lo mismo que <span class="bad">lo que querías</span></SectionHead>
   <p class="lead">
-    La demostración garantiza el contrato, no tu intención. El propio modelo de amenazas de Rattle pide revisar los
-    contratos y las especificaciones (<a href={threat(5)}>THREAT_MODEL</a>). Este es un caso real.
+    La <Term id="demostracion">demostración</Term> garantiza el <Term id="contrato">contrato</Term>, no tu intención.
+    El propio modelo de amenazas de Rattle pide revisar los contratos y las especificaciones (<a href={threat(5)}>THREAT_MODEL</a>). Este es un caso real.
   </p>
 
-  <CodePanel label="Rattle · decompress" note="TooSmall también vale con datos corruptos" tone="fail" code={decompress} highlight={['TooSmall']} />
+  <CodePanel label="Rattle · decompress" note="TooSmall también vale con un flujo malformado" tone="fail" code={decompress} highlight={['TooSmall']} />
   <p class="source"><a href={snippetSource('zlib-decompress')}>Fuente: examples/zlib/zip/src/lib.rt</a></p>
 
-  <div class="cases">
-    <div class="case"><code>Ok n</code><span>Escribió <code>n</code> bytes, y son lo que decodifica la referencia.</span></div>
-    <div class="case"><code>Invalid</code><span>La referencia dice que el flujo no es válido.</span></div>
-    <div class="case warn"><code>TooSmall</code><span>Si la referencia decodifica a <code>all</code>, el buffer es más chico que <code>all</code>.</span></div>
+  <div class="matrix-slot">
+    <ContractMatrix />
   </div>
 
   <div class="prose">
     <p>
-      Mirá la última línea. Con datos corruptos, <code>twin.decode</code> da <code>None</code>: no existe ningún
+      Mirá la última línea. Con un flujo malformado (corrupto, por ejemplo), <code>twin.decode</code> da <code>None</code>: no existe ningún
       <code>all</code> que cumpla la condición, así que la cláusula se cumple sola. <code>decompress</code> puede
       responder "el buffer es chico" ante basura, y sigue siendo correcta según su contrato. El README del ejemplo lo
       dice: el contrato también permite <code>TooSmall</code> para cualquier flujo malformado
@@ -62,39 +82,49 @@ const trusted = [
   <h3 class="h3">Quedarse sin memoria cumple cualquier contrato</h3>
   <p class="prose">
     Un programa que aborta por falta de memoria o de stack nunca devuelve un resultado, así que no viola ningún
-    <code>ensures</code>. El repo de Rattle lo demuestra con el mismo ejemplo de la raíz: una versión de
-    <code>solve</code> que no lee nada y solo agota la memoria verifica con el mismo contrato, incluso como
-    <code>#[total]</code> (<a href={rattleSource('rattle/tests/programs/variants.sh', 198, 232)}>variants.sh</a>,
-    <a href={rattleSource('rattle/docs/THREAT_MODEL_DETAILS.md', 27)}>THREAT_MODEL_DETAILS</a>). Para saber que un
-    programa avanza, hay que correrlo (<a href={threat(15)}>THREAT_MODEL</a>).
+    <Term id="ensures"><code>ensures</code></Term>. El repo de Rattle lo muestra con <code>solve</code>, un programa hermano del
+    ejemplo de la raíz que lee tres números y escribe una raíz: una versión que no lee nada y solo agota la memoria
+    verifica con el mismo contrato (<a href={rattleSource('rattle/tests/programs/variants.sh', 198, 232)}>variants.sh</a>).
+    El modelo de amenazas agrega que ese cuerpo cumpliría cualquier <code>ensures</code>, incluso marcado como
+    <Term id="total"><code>#[total]</code></Term> (<a href={details(27)}>THREAT_MODEL_DETAILS</a>). Lo único que un contrato
+    puede descartar es quedarse sin heap, con un límite especial; quedarse sin stack, nunca
+    (<a href={rattleSource('rattle/docs/GUIDE.md', 106)}>guía</a>). Para saber que un programa avanza, hay que correrlo
+    (<a href={threat(15)}>THREAT_MODEL</a>).
   </p>
 
-  <h3 class="h3">Algunas de las cosas que se confían sin demostrar</h3>
+  <h3 class="h3">Lo que se confía sin demostrar</h3>
   <div class="trusted">
     {trusted.map((t) => (
-      <a class="trust" href={t.href}>
-        <b>{t.title}</b>
-        <span>{t.text}</span>
-      </a>
+      <div class="trust">
+        <b><Rich text={t.title} /></b>
+        <span><Rich text={t.text} /></span>
+        <span class="srcs">
+          {t.sources.map((source, i) => (
+            <a class="src" href={source.href} aria-label={i === 0 ? `Fuente: ${plainText(t.title)}` : undefined}>{source.label}</a>
+          ))}
+        </span>
+      </div>
     ))}
   </div>
-  <p class="source">La lista completa, con los agujeros conocidos, está en el <a href={rattleSource('rattle/docs/THREAT_MODEL.md')}>modelo de amenazas</a>.</p>
+  <p class="source">
+    Es el resumen del <a href={rattleSource('rattle/docs/THREAT_MODEL.md', 19, 29)}>modelo de amenazas</a>, que también lista los agujeros conocidos.
+    La lista completa está en <a href={rattleSource('rattle/docs/THREAT_MODEL_DETAILS.md')}>sus detalles</a>.
+  </p>
   <p class="prose closing">
-    Rattle es una vista previa de investigación: no está auditada y sus autores piden no usarla en producción. Lo que
-    muestra es hacia dónde va la idea: que el código que escriben los modelos venga con una demostración que una
-    máquina puede chequear (<a href={rattleSource('README.md', 14)}>README</a>).
+    Rattle es una vista previa de investigación, sin auditoría de seguridad
+    (<a href={rattleSource('README.md', 3, 6)}>README</a>), y sus autores piden no usarla en producción
+    (<a href={rattleSource('README.md', 72)}>README</a>). Lo que muestra es hacia dónde va la idea: que el código que
+    escriben los modelos venga con una demostración que una máquina puede chequear
+    (<a href={rattleSource('README.md', 14)}>README</a>).
   </p>
 </section>
 <style>
-  .cases { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-top: 24px; }
-  .case { padding: 20px; border-radius: 14px; background: var(--raised); display: flex; flex-direction: column; gap: 6px; color: var(--fg-soft); }
-  .case > code { font: 600 16px var(--mono); color: var(--fg); }
-  .case.warn { border: 2px solid var(--fail); }
-  .case.warn > code { color: var(--fail); }
+  .matrix-slot { margin-top: 24px; }
   .prose { margin-top: 32px; }
   .trusted { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
-  .trust { padding: 24px; border-radius: 16px; border: 1px dashed var(--line-strong); display: flex; flex-direction: column; gap: 8px; color: var(--fg-soft); text-decoration: none; }
+  .trust { padding: 24px; border-radius: 16px; border: 1px dashed var(--line-strong); display: flex; flex-direction: column; gap: 8px; color: var(--fg-soft); }
   .trust b { font: 800 18px var(--display); color: var(--fg); }
-  .trust:hover b { text-decoration: underline; }
+  .trust .srcs { margin-top: auto; padding-top: 4px; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+  .trust .src { font: 13px var(--mono); color: var(--muted); }
   .closing { margin-top: 48px; }
 </style>

@@ -1,0 +1,218 @@
+---
+// Laboratorio de bytes: el lector escribe un texto, ve el flujo zlib byte por byte, rompe
+// uno y mira en qué paso lo rechaza el decodificador. Las cuentas las hace el navegador
+// con src/lib/zlib-*.ts (con tests): decodifica una traducción a TypeScript del
+// decodificador de referencia, no el código de Rattle. Las líneas de Rattle que se
+// muestran salen de los fragmentos registrados, sin retocar. El cableado con la página
+// está en zlib-lab-dom.ts.
+import CodeLines from './CodeLines.astro';
+import { rattleSource, snippetSource } from '../lib/sources';
+import decodeCode from '../../snippets/rattle/zlib-decode.rt?raw';
+import headerCode from '../../snippets/rattle/zlib-is-header.rt?raw';
+import compressCode from '../../snippets/rattle/zlib-compress.rt?raw';
+
+const zlibReadme = (from: number, to?: number) => rattleSource('rattle/examples/zlib/README.md', from, to);
+const reference = (file: string) => rattleSource(`rattle/examples/zlib/format/src/${file}`);
+const modes = [
+  { id: 'deflate', note: 'Usa el zlib de tu navegador. Si el texto se repite, el flujo ocupa menos. Si es muy corto, puede ocupar más que el texto.' },
+  { id: 'stored', note: 'No comprime nada: copia tus bytes y les suma el encabezado, 5 bytes de bloque y el checksum. Ocupa justo el máximo que permite el contrato.' },
+];
+const line = (code: string, n: number) => code.split('\n')[n - 1].trim();
+
+// Las cuatro condiciones de is_header, tal como están escritas en su línea 5.
+const conditions = line(headerCode, 5).split(' && ');
+const CONDITION_NOTES = [
+  { id: 'method', says: 'el método de compresión es DEFLATE', wants: 'tiene que dar 8' },
+  { id: 'window', says: 'la ventana no pasa de 32 KiB', wants: 'tiene que dar 7 o menos' },
+  { id: 'check', says: 'los dos bytes juntos son múltiplo de 31', wants: 'tiene que dar 0' },
+  { id: 'dictionary', says: 'no usa un diccionario previo', wants: 'tiene que dar 0' },
+];
+if (conditions.length !== CONDITION_NOTES.length) throw new Error('is_header ya no tiene cuatro condiciones');
+
+const clauses = [
+  { id: 'decodes', code: line(compressCode, 3), says: 'Lo que escribió, pasado por el decodificador de referencia, vuelve a ser tu texto.' },
+  { id: 'short', code: line(compressCode, 4), says: 'No ocupa más que un flujo que solo guarda los datos.' },
+  { id: 'window', code: line(compressCode, 5), says: 'El primer byte es 0x78.' },
+];
+const presets = [
+  { label: 'Texto repetido', text: 'rattle rattle rattle rattle' },
+  { label: 'Texto corto', text: 'hola' },
+  { label: 'Sin repeticiones', text: 'El veloz murciélago hindú' },
+  { label: 'Vacío', text: '' },
+];
+const steps = [
+  { id: 'header', title: 'El encabezado' },
+  { id: 'body', title: 'El cuerpo' },
+  { id: 'checksum', title: 'El checksum' },
+];
+---
+<div class="widget zl">
+  <p class="widget-label">Laboratorio de bytes: armá un flujo y rompelo</p>
+  <div class="live">
+    <div class="make">
+      <label class="field">
+        <span>Tu texto</span>
+        <input type="text" name="text" maxlength="60" value={presets[0].text} autocomplete="off" spellcheck="false" />
+      </label>
+      <div class="row" role="group" aria-label="Textos de ejemplo">
+        {presets.map((preset) => <button type="button" class="chip" data-text={preset.text}>{preset.label}</button>)}
+      </div>
+      <div class="row" role="group" aria-label="Cómo se arma el flujo">
+        <button type="button" class="btn" data-mode="deflate" aria-pressed="true">Comprimir</button>
+        <button type="button" class="btn" data-mode="stored" aria-pressed="false">Solo guardar</button>
+      </div>
+      {modes.map((mode, i) => <p class="mode-note" data-note={mode.id} hidden={i > 0}>{mode.note}</p>)}
+      <p class="unsupported" hidden>
+        Tu navegador no trae lo que usa "Comprimir" (CompressionStream). El resto del laboratorio funciona igual con "Solo guardar".
+      </p>
+      <p class="error bad" data-out="error" role="alert" hidden>El zlib de tu navegador no pudo armar el flujo. Probá con "Solo guardar".</p>
+    </div>
+
+    <div class="sizes" role="img" data-out="sizes">
+      <div class="size" data-size="text"><span class="name">Tu texto</span><span class="track"><span class="fill"></span></span><span class="num"></span></div>
+      <div class="size" data-size="stream"><span class="name">El flujo</span><span class="track"><span class="fill"></span></span><span class="num"></span></div>
+      <div class="size" data-size="bound"><span class="name">Máximo del contrato</span><span class="track"><span class="fill"></span></span><span class="num"></span></div>
+    </div>
+
+    <div class="stream">
+      <p class="hint">Cada cuadro es un byte del flujo, escrito en hexadecimal. <b>Tocá uno para cambiarle un bit.</b></p>
+      <div class="zones">
+        <div class="zone" data-zone="header" role="group" aria-label="Encabezado"><span class="zone-name">Encabezado · 2 bytes</span><div class="cells"></div></div>
+        <div class="zone" data-zone="body" role="group" aria-label="Cuerpo"><span class="zone-name">Cuerpo · <span data-out="body-count"></span></span><div class="cells"></div></div>
+        <div class="zone" data-zone="trailer" role="group" aria-label="Checksum"><span class="zone-name">Checksum · 4 bytes</span><div class="cells"></div></div>
+      </div>
+      <button type="button" class="btn quiet" data-action="restore" aria-disabled="true">Deshacer los cambios</button>
+      <p class="vh" role="status" data-out="summary"></p>
+    </div>
+
+    <div class="cols">
+      <div class="code">
+        <div class="decode"><CodeLines label="Rattle · decode" note="se enciende hasta donde llega" code={decodeCode} /></div>
+        <div class="is-header"><CodeLines label="Rattle · is_header" code={headerCode} /></div>
+        <p class="source">
+          <a href={snippetSource('zlib-decode')}>Fuente: decode</a> · <a href={snippetSource('zlib-is-header')}>Fuente: is_header</a>
+        </p>
+      </div>
+
+      <ol class="steps" role="list">
+        {steps.map((step, i) => (
+          <li class="step" data-step={step.id}>
+            <p class="head"><span class="state" aria-hidden="true"></span><b>{i + 1} · {step.title}</b><span class="vh" data-out="state-word"></span></p>
+            {step.id === 'header' && (
+              <ul class="checks" role="list">
+                {conditions.map((code, n) => (
+                  <li data-check={CONDITION_NOTES[n].id}>
+                    <span class="state" aria-hidden="true"></span>
+                    <span><code>{code}</code> <span class="says">{CONDITION_NOTES[n].says}: {CONDITION_NOTES[n].wants}, y da <b data-out="sum"></b>.</span></span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {step.id !== 'header' && <p class="text" data-out="text"></p>}
+          </li>
+        ))}
+        <li class="step result" data-step="result">
+          <p class="head"><span class="state" aria-hidden="true"></span><b>decode devuelve <span data-out="verdict"></span></b></p>
+          <p class="text" data-out="text"></p>
+          <p class="decoded" data-out="decoded" hidden></p>
+        </li>
+      </ol>
+    </div>
+
+    <div class="contract">
+      <p class="contract-title"><b>Las tres cláusulas de <code>compress</code>, con el flujo tal como salió</b> (sin tus cambios)</p>
+      <ul class="clauses" role="list">
+        {clauses.map((clause) => (
+          <li data-clause={clause.id}>
+            <span class="state" aria-hidden="true"></span>
+            <span><code>{clause.code}</code><span class="says">{clause.says} <b data-out="detail"></b></span></span>
+          </li>
+        ))}
+      </ul>
+    </div>
+
+    <p class="footnote">
+      Las cuentas las hace tu navegador. "Comprimir" usa su zlib. Los tres pasos los hace una traducción a TypeScript
+      del decodificador de referencia (<a href={reference('zlib.rt')}>zlib.rt</a> y
+      <a href={reference('deflate.rt')}>deflate.rt</a>), hecha a mano función por función: no es el código de Rattle
+      corriendo, y a esa traducción no la demuestra nadie. Lo que tiene son tests que la comparan con el zlib de Node.
+      También es solo un test con tu texto. En Rattle, las tres cláusulas están demostradas para toda entrada, siempre
+      que el buffer alcance y que no se quede sin memoria (<a href={zlibReadme(49, 56)}>README de zlib</a>). El significado de cada campo del encabezado
+      es del formato zlib (<a href="https://www.rfc-editor.org/rfc/rfc1950#section-2.2">RFC 1950</a>).
+    </p>
+  </div>
+</div>
+
+<script>
+  import { startZlibLabs } from './zlib-lab-dom';
+
+  startZlibLabs();
+</script>
+
+<style>
+  .zl, .live { display: flex; flex-direction: column; gap: 24px; }
+  .unsupported { margin: 0; max-width: 760px; font-size: 15px; color: var(--fg-soft); }
+  .make { display: flex; flex-direction: column; gap: 12px; }
+  .field { display: flex; flex-direction: column; gap: 6px; font: 13px var(--mono); color: var(--muted); max-width: 560px; }
+  .field input { min-height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--panel); color: var(--fg); font: 17px var(--mono); }
+  .field input:focus-visible { outline: 3px solid var(--proof); outline-offset: 2px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .mode-note, .error { margin: 0; max-width: 760px; font-size: 15px; color: var(--fg-soft); }
+
+  .sizes { display: grid; gap: 8px; max-width: 760px; }
+  .size { display: grid; grid-template-columns: 170px minmax(0, 1fr) 76px; gap: 12px; align-items: center; font: 13px var(--mono); color: var(--fg-soft); }
+  .track { height: 14px; border-radius: 7px; background: var(--line); overflow: hidden; }
+  .fill { display: block; height: 100%; border-radius: 7px; background: var(--fg); transform-origin: left; transform: scaleX(var(--f, 0)); transition: transform 300ms; }
+  [data-size='stream'] .fill { background: var(--proof); }
+  [data-size='bound'] .fill { background: var(--muted); }
+  .num { text-align: right; color: var(--fg); }
+
+  .stream { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+  .hint { margin: 0; color: var(--fg-soft); }
+  .hint b { color: var(--fg); }
+  .zones { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; }
+  .zone { min-width: 0; padding: 8px 10px 10px; border-radius: 12px; border: 1px solid var(--line-strong); display: flex; flex-direction: column; gap: 8px; transition: border-color var(--fast); }
+  .zone[data-state='ok'] { border-color: var(--proof); }
+  .zone[data-state='bad'] { border-color: var(--fail); border-width: 2px; padding: 7px 9px 9px; }
+  .zone[data-state='skipped'] { border-style: dashed; }
+  .zone-name { font: 12px var(--mono); text-transform: uppercase; letter-spacing: 0.02em; color: var(--muted); }
+  .cells { display: flex; flex-wrap: wrap; gap: 4px; }
+  .zl :global(.byte) { width: 38px; height: 38px; padding: 0; border-radius: 7px; border: 1px solid var(--line); background: var(--panel); color: var(--code); font: 13px var(--mono); cursor: pointer; }
+  .zl :global(.byte:hover) { border-color: var(--fg-soft); color: var(--fg); }
+  .zl :global(.byte:focus-visible) { outline: 3px solid var(--proof); outline-offset: 1px; }
+  .zl :global(.byte[aria-pressed='true']) { background: var(--fail); border-color: var(--fail); color: var(--bg); font-weight: 600; }
+
+  .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+  .code { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+  .code .source { margin: 0; }
+  .steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .step { padding: 14px 16px; border-radius: 12px; background: var(--raised); border-left: 3px solid var(--line-strong); display: flex; flex-direction: column; gap: 8px; }
+  .step[data-state='ok'] { border-left-color: var(--proof); }
+  .step[data-state='bad'] { border-left-color: var(--fail); background: rgb(255 91 31 / 0.1); }
+  .step p { margin: 0; }
+  .head { display: flex; align-items: center; gap: 10px; color: var(--fg); }
+  .text, .says { font-size: 15px; color: var(--fg-soft); }
+  .step[data-state='skipped'] .head, .step[data-state='skipped'] .text { color: var(--muted); }
+  .state { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--line); color: var(--fg-soft); font: 700 13px var(--body); }
+  [data-state='ok'] > .state, [data-state='ok'] > .head > .state { background: var(--proof); color: var(--bg); }
+  [data-state='bad'] > .state, [data-state='bad'] > .head > .state { background: var(--fail); color: var(--bg); }
+  .checks, .clauses { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .checks li, .clauses li { display: flex; gap: 10px; align-items: flex-start; }
+  .checks code, .clauses code { display: block; color: var(--fg); font-size: 13px; overflow-wrap: anywhere; }
+  .says b { color: var(--fg); }
+  .result .head { font-size: 19px; }
+  .decoded { padding: 10px 14px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); color: var(--fg); font: 15px var(--mono); overflow-wrap: anywhere; }
+
+  .contract { padding: 20px; border-radius: 16px; border: 1px solid var(--line); display: flex; flex-direction: column; gap: 14px; }
+  .contract-title { margin: 0; color: var(--fg-soft); }
+  .contract-title b { color: var(--fg); }
+  .clauses .says { display: block; margin-top: 2px; }
+  .footnote { margin: 0; max-width: 900px; }
+  @media (max-width: 900px) {
+    .cols { grid-template-columns: minmax(0, 1fr); }
+    .size { grid-template-columns: minmax(0, 1fr) 76px; }
+    .size .name { grid-column: 1 / -1; }
+    .zl :global(.byte) { width: 40px; height: 40px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .fill, .zone { transition: none; } }
+</style>

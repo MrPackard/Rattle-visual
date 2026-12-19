@@ -1,0 +1,9 @@
+---
+// Texto que viene de una lista de datos, con palabras del glosario marcadas entre llaves
+// dobles (el formato está en src/lib/rich-text.ts). Cada una se vuelve un <Term>.
+import Term from './Term.astro';
+import { splitTerms } from '../lib/rich-text';
+interface Props { text: string }
+const pieces = splitTerms(Astro.props.text);
+---
+{pieces.map((piece) => (piece.term ? <Term id={piece.term}>{piece.text}</Term> : piece.text))}

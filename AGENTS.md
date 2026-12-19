@@ -7,6 +7,7 @@ Rattle salió el 18/12/2026 y ningún modelo lo conoce de memoria. Todo lo que d
 - **Cada afirmación técnica lleva fuente:** un link al archivo y las líneas del repo en el commit fijado. Si no encontrás la fuente, no lo escribas.
 - **"No compila" solo con evidencia:** un caso en `variants.sh` (`fails ...`) o una salida real del compilador guardada en `docs/outputs/`.
 - **Rust y TypeScript se ejecutan:** cada ejemplo comparativo tiene un test que corre en CI y muestra lo que la página dice que pasa.
+- **Lo interactivo no simula Rattle:** Rattle no corre en la página. Lo que un elemento interactivo calcula en el navegador vive en `src/lib/` o `src/data/` con un test que corre en CI (`npm run test:site`), y la página dice qué calcula el navegador y qué sale de leer el repo. Las líneas de Rattle que muestra salen de los fragmentos registrados, no se reescriben.
 - **Comparar ideas, no código línea a línea.** Mostrar dónde aparece el error en cada lenguaje: en ejecución, en un test, o antes de compilar.
 - **Tono:** español rioplatense, claro, sin vender la verificación como magia. Incluir siempre lo que no garantiza.
 - **Alcance:** una página y tres ejemplos. Ideas nuevas van a `docs/IDEAS.md`, no a la página.

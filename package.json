@@ -8,6 +8,7 @@
     "preview": "astro preview",
     "check:snippets": "node scripts/check-snippets.mjs",
     "test:ts": "vitest run examples/ts",
+    "test:site": "vitest run src",
     "test:rust": "cargo test --manifest-path examples/rust/Cargo.toml",
     "og": "node scripts/og.mjs"
   },

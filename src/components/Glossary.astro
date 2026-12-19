@@ -1,0 +1,79 @@
+---
+// Las tarjetas que abren las palabras marcadas con <Term>, y la lista completa al
+// final de la página. Usa la API Popover del navegador: se cierran tocando afuera o con Esc.
+import { GLOSSARY } from '../data/glossary';
+
+// El texto entre acentos graves va como código.
+const parts = (text: string) => text.split('`').map((piece, i) => ({ piece, isCode: i % 2 === 1 }));
+const entries = GLOSSARY.map((entry) => ({ ...entry, parts: parts(entry.text) }));
+---
+<section class="wrap glossary" aria-labelledby="glosario-titulo">
+  <details>
+    <summary id="glosario-titulo">Glosario: las {GLOSSARY.length} palabras que se pueden tocar en esta página</summary>
+    <dl>
+      {entries.map((entry) => (
+        <div class="entry" id={`gl-${entry.id}`}>
+          <dt>{entry.term}</dt>
+          <dd>
+            {entry.parts.map(({ piece, isCode }) => (isCode ? <code>{piece}</code> : piece))}
+            {entry.sources?.map((source) => <a href={source.href}>Fuente: {source.label}</a>)}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  </details>
+</section>
+{entries.map((entry) => (
+  <div class="gloss" id={`g-${entry.id}`} popover role="group" aria-label={`Glosario: ${entry.term}`}>
+    <p class="gloss-term">{entry.term}</p>
+    <p class="gloss-text">{entry.parts.map(({ piece, isCode }) => (isCode ? <code>{piece}</code> : piece))}</p>
+    <div class="gloss-foot">
+      {entry.sources ? (
+        <span class="gloss-sources">
+          {entry.sources.map((source) => <a href={source.href}>Fuente: {source.label}</a>)}
+        </span>
+      ) : (
+        <span>Vocabulario general</span>
+      )}
+      <button type="button" class="chip" popovertarget={`g-${entry.id}`} popovertargetaction="hide">Cerrar</button>
+    </div>
+  </div>
+))}
+<script>
+  // Navegadores sin la API Popover: la palabra lleva a su entrada en la lista del final.
+  if (!('popover' in HTMLElement.prototype)) {
+    document.documentElement.classList.add('no-popover');
+    for (const term of document.querySelectorAll<HTMLButtonElement>('.term[data-term]')) {
+      term.addEventListener('click', () => {
+        const entry = document.getElementById(`gl-${term.dataset.term}`);
+        entry?.closest('details')?.setAttribute('open', '');
+        entry?.scrollIntoView({ block: 'center' });
+      });
+    }
+  }
+</script>
+<style>
+  .glossary { padding-bottom: 64px; }
+  details { border-top: 1px solid var(--line); padding-top: 24px; }
+  summary { font: 500 18px var(--display); cursor: pointer; }
+  summary:focus-visible { outline: 3px solid var(--proof); outline-offset: 4px; }
+  dl { margin: 24px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px 32px; }
+  .entry { scroll-margin-top: 24px; }
+  dt { font: 600 14px var(--mono); color: var(--proof); }
+  dd { margin: 4px 0 0; font-size: 15px; color: var(--fg-soft); }
+  dd a { display: block; margin-top: 4px; font: 13px var(--mono); }
+
+  .gloss { position: fixed; inset: auto 0 24px 0; margin: 0 auto; width: min(560px, calc(100vw - 32px)); padding: 20px 22px; border: 1px solid var(--proof); border-radius: 16px; background: var(--raised); color: var(--fg-soft); box-shadow: 0 24px 64px rgb(0 0 0 / 0.7); }
+  .gloss:popover-open { opacity: 1; transform: none; }
+  .gloss { opacity: 0; transform: translateY(12px); transition: opacity 0.2s, transform 0.2s, display 0.2s allow-discrete, overlay 0.2s allow-discrete; }
+  @starting-style { .gloss:popover-open { opacity: 0; transform: translateY(12px); } }
+  .gloss::backdrop { background: transparent; }
+  .gloss-term { margin: 0; font: 800 18px var(--display); color: var(--fg); }
+  .gloss-text { margin: 8px 0 0; font-size: 16px; }
+  .gloss-foot { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; font: 13px var(--mono); color: var(--muted); }
+  .gloss-sources { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+  :global(.no-popover) .gloss { display: none; }
+  /* Sin la API Popover las tarjetas serían bloques sueltos al pie: se ocultan desde el CSS, sin esperar al script. */
+  @supports not selector(:popover-open) { .gloss { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .gloss { transition: none; } }
+</style>
