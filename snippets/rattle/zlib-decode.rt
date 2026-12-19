@@ -1,0 +1,10 @@
+pub fn decode(stream: &[u8]) -> Option<Vec<u8>>
+    ensures { result ≡ twin.decode stream.now }
+{
+    let &[cmf, flg, ..] = stream else { return None };
+    require(is_header(cmf, flg))?;
+    let mut rest = &stream[2..];
+    let out = inflate(&mut rest)?;
+    require(rest == adler32(&out).to_be_bytes().as_slice())?;
+    Some(out)
+}

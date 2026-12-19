@@ -28,6 +28,42 @@
         29,
         35
       ]
+    },
+    {
+      "id": "zlib-decode",
+      "file": "snippets/rattle/zlib-decode.rt",
+      "source": "rattle/examples/zlib/format/src/zlib.rt",
+      "lines": [
+        15,
+        24
+      ]
+    },
+    {
+      "id": "zlib-compress",
+      "file": "snippets/rattle/zlib-compress.rt",
+      "source": "rattle/examples/zlib/zip/src/lib.rt",
+      "lines": [
+        28,
+        32
+      ]
+    },
+    {
+      "id": "zlib-decompress",
+      "file": "snippets/rattle/zlib-decompress.rt",
+      "source": "rattle/examples/zlib/zip/src/lib.rt",
+      "lines": [
+        43,
+        50
+      ]
+    },
+    {
+      "id": "zlib-round-trip",
+      "file": "snippets/rattle/zlib-round-trip.rt",
+      "source": "rattle/examples/zlib/round_trip/src/main.rt",
+      "lines": [
+        11,
+        20
+      ]
     }
   ]
 }

@@ -1,0 +1,115 @@
+---
+import CodePanel from '../components/CodePanel.astro';
+import SectionHead from '../components/SectionHead.astro';
+import { rattleSource, snippetSource } from '../lib/sources';
+import decode from '../../snippets/rattle/zlib-decode.rt?raw';
+import compress from '../../snippets/rattle/zlib-compress.rt?raw';
+import roundTrip from '../../snippets/rattle/zlib-round-trip.rt?raw';
+
+const readme = (line: number) => rattleSource('rattle/examples/zlib/README.md', line);
+const repo = 'https://github.com/MrPackard/Rattle-visual/blob/main';
+---
+<section id="zlib" class="wrap section">
+  <SectionHead kicker="02 / ZLIB">Una especificación, tres implementaciones, un teorema</SectionHead>
+  <p class="lead">
+    El repo de Rattle trae un compresor y descompresor zlib demostrado hasta el ejecutable x86. La especificación no es
+    un documento: es un decodificador simple, y las tres implementaciones demuestran el mismo contrato contra él.
+  </p>
+
+  <div class="flow">
+    <a class="card spec" href={readme(12)}>
+      <span class="k">ESPECIFICACIÓN</span>
+      <b>Decodificador de referencia</b>
+      <span>Unas 500 líneas que siguen los RFC 1950 y 1951. Lento y fácil de leer.</span>
+    </a>
+    <span class="arrow" aria-hidden="true">→</span>
+    <a class="impls" href={readme(3)}>
+      <span class="impl i1">Algoritmo de lean-zip</span>
+      <span class="impl i2">Algoritmo más rápido</span>
+      <span class="impl i3">Más rápido + ensamblador AVX-512</span>
+    </a>
+    <span class="arrow" aria-hidden="true">→</span>
+    <a class="card theorem" href={readme(49)}>
+      <span class="k">MISMO TEOREMA</span>
+      <b>Comprimir y descomprimir devuelve lo original</b>
+    </a>
+  </div>
+
+  <h3 class="h3">1. La especificación es código común</h3>
+  <p class="prose">
+    <code>decode</code> es Rattle normal. Su contrato dice que devuelve lo mismo que <code>twin.decode</code>, su copia
+    en AnTT, que es lo que usan los demás contratos (<a href={readme(12)}>README de zlib</a>).
+  </p>
+  <CodePanel label="Rattle · decodificador de referencia" tone="proof" code={decode} highlight={['ensures']} />
+  <p class="source"><a href={snippetSource('zlib-decode')}>Fuente: examples/zlib/format/src/zlib.rt</a></p>
+
+  <h3 class="h3">2. El contrato del compresor</h3>
+  <p class="prose">
+    La cláusula <code>decodes</code> promete que, sea cual sea la entrada, lo que <code>compress</code> escribe vuelve a
+    ser esa entrada al pasarlo por el decodificador de referencia. Incluso la versión con ensamblador AVX-512 está
+    demostrada contra esta especificación (<a href={readme(145)}>README</a>).
+  </p>
+  <CodePanel label="Rattle · compress" tone="proof" code={compress} highlight={['ensures decodes']} />
+  <p class="source"><a href={snippetSource('zlib-compress')}>Fuente: examples/zlib/zip/src/lib.rt</a></p>
+
+  <h3 class="h3">3. La ida y vuelta sale de los contratos</h3>
+  <p class="prose">
+    Con los contratos de <code>compress</code> y <code>decompress</code>, la ida y vuelta queda demostrada sin escribir
+    una prueba a mano (<a href={readme(68)}>README</a>).
+  </p>
+  <CodePanel label="Rattle · round_trip" tone="proof" code={roundTrip} highlight={['ensures']} />
+  <p class="source"><a href={snippetSource('zlib-round-trip')}>Fuente: examples/zlib/round_trip/src/main.rt</a></p>
+
+  <h3 class="h3">Lo mismo, con tests</h3>
+  <p class="prose">
+    En Rust y en TypeScript se puede escribir el mismo chequeo como test por propiedades: comprimir y descomprimir mil
+    entradas al azar de hasta 4 KiB y comparar. Los dos pasan.
+  </p>
+  <div class="compare">
+    <a class="cmp" href={`${repo}/examples/rust/tests/zlib.rs`}>
+      <span class="k">RUST · proptest + flate2</span>
+      <b>1.000 entradas</b>
+      <span>al azar, todas vuelven iguales</span>
+    </a>
+    <a class="cmp" href={`${repo}/examples/ts/zlib.test.ts`}>
+      <span class="k">TYPESCRIPT · fast-check + node:zlib</span>
+      <b>1.000 entradas</b>
+      <span>al azar, todas vuelven iguales</span>
+    </a>
+    <div class="cmp all">
+      <span class="k">RATTLE · contratos demostrados</span>
+      <b>Todas</b>
+      <span>las entradas posibles, sin elegir</span>
+    </div>
+  </div>
+  <p class="prose">
+    Mil casos que pasan son una buena señal, no una garantía: no dicen nada de la entrada mil uno. El contrato cubre
+    todas, siempre que el decodificador de referencia diga lo que creés que dice.
+  </p>
+</section>
+<style>
+  .flow { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+  .flow a { color: inherit; text-decoration: none; }
+  .card { flex: 1 1 220px; padding: 24px; border-radius: 16px; display: flex; flex-direction: column; gap: 6px; }
+  .spec { border: 1px solid var(--line); background: var(--raised); }
+  .spec span:last-child { color: var(--fg-soft); }
+  .theorem { background: var(--proof); color: var(--bg) !important; }
+  .k { font: 13px var(--mono); color: var(--muted); }
+  .theorem .k { color: var(--bg); }
+  .card b { font-size: 20px; }
+  .arrow { font-size: 40px; color: var(--muted); }
+  .impls { flex: 1 1 260px; display: flex; flex-direction: column; gap: 8px; }
+  .impl { padding: 14px 18px; border-radius: 12px; font-weight: 600; }
+  .i1 { background: var(--step-2); }
+  .i2 { background: var(--step-3); }
+  .i3 { background: var(--step-4); }
+  .flow a:hover b, .flow a:hover .impl { text-decoration: underline; }
+  .compare { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin: 24px 0; }
+  .cmp { padding: 24px; border-radius: 16px; border: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; color: var(--fg); text-decoration: none; }
+  .cmp b { font: 800 34px var(--display); }
+  .cmp span:last-child { color: var(--fg-soft); }
+  .cmp.all { background: var(--proof); border-color: var(--proof); color: var(--bg); }
+  .cmp.all .k, .cmp.all span:last-child { color: var(--bg); }
+  :global(#zlib .prose) { margin-top: 0; }
+  @media (max-width: 760px) { .arrow { transform: rotate(90deg); margin: 0 auto; } }
+</style>

@@ -1,0 +1,10 @@
+fn round_trip(data: &[u8], level: u8) -> Option<Vec<u8>>
+    ensures { result ≡ Some data.now }
+{
+    let mut stream = Vec::zeroed(compress_bound(data.len()));
+    let len = compress(data, level, &mut stream);
+    let mut back = Vec::zeroed(data.len());
+    let len = decompress(&stream[..len], &mut back).ok()?;
+    back.truncate(len);
+    Some(back)
+}

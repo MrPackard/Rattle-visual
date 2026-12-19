@@ -1,0 +1,5 @@
+pub fn compress(data: &[u8], level: u8, out: &mut [u8]) -> usize
+    requires { twin.stored_size (length data.now) ≤ length out.old }
+    ensures decodes { twin.decode (take result out.new) ≡ Some data.now }
+    ensures short { result ≤ twin.stored_size (length data.now) }
+    ensures window { take 1 (take result out.new) ≡ [ 0x78 ] }
