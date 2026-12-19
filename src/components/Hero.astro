@@ -1,16 +1,25 @@
 ---
+import Term from './Term.astro';
 import { rattleSource } from '../lib/sources';
 ---
 <header class="wrap hero">
   <div class="text">
-    <p class="tag">TIPO RUST · CONTRATOS EN AnTT · DEMOSTRADO HASTA x86-64</p>
+    <p class="eyebrow">LENGUAJE TIPO RUST · CONTRATOS DEMOSTRADOS · HASTA EL EJECUTABLE</p>
     <h1>Un test prueba algunos casos.<br /><span>Una demostración, todos.</span></h1>
     <p class="intro">
       <a href={rattleSource('README.md')}>Rattle</a> es el lenguaje de investigación de Anthropic donde cada función
-      puede declarar qué exige y qué garantiza, y el build no da un ejecutable verificado hasta que el verificador
-      chequea las demostraciones. Las escribe alguien: una persona, una táctica o un modelo. Tres ejemplos, comparados
-      con Rust y TypeScript.
+      puede declarar qué exige y qué garantiza, y el build no da un ejecutable verificado hasta que el
+      <Term id="verificador">verificador</Term> chequea las <Term id="demostracion">demostraciones</Term>. Las de
+      rutina las resuelve el compilador; el resto lo escribe alguien: una persona, una
+      <Term id="tactica">táctica</Term> o un modelo (<a href={rattleSource('rattle/README.md', 7)}>README de rattle/</a>,
+      <a href={rattleSource('README.md', 14)}>README</a>). Tres ejemplos para tocar, comparados con Rust y TypeScript.
     </p>
+    <ul class="legend" role="list" aria-label="Cómo leer esta página">
+      <li><span class="sw ok" aria-hidden="true"></span>Verde: demostrado, o se cumple</li>
+      <li><span class="sw no" aria-hidden="true"></span>Naranja: falla</li>
+      <li><span class="sw trust" aria-hidden="true"></span>Punteado: se confía, sin demostrar</li>
+      <li><span class="word">Palabra subrayada</span>: tocala y te la explica</li>
+    </ul>
   </div>
   <div class="forall" aria-hidden="true">
     <!-- ∀ dibujada a mano: Unbounded no trae ese carácter en su subconjunto latino. -->
@@ -19,11 +28,21 @@ import { rattleSource } from '../lib/sources';
 </header>
 <style>
   .hero { padding-top: 56px; padding-bottom: 96px; display: flex; flex-wrap: wrap; gap: 48px; align-items: flex-end; }
-  .text { flex: 999 1 560px; min-width: 0; }
-  .tag { margin: 0 0 24px; font: 14px var(--mono); color: var(--muted); letter-spacing: 0.08em; }
+  .text { flex: 999 1 560px; min-width: 0; container-type: inline-size; }
+  .eyebrow { margin: 0 0 24px; font: 14px var(--mono); color: var(--muted); letter-spacing: 0.08em; }
   h1 { margin: 0; font: 900 clamp(32px, 8.5vw, 84px)/1 var(--display); letter-spacing: -0.02em; overflow-wrap: break-word; hyphens: auto; }
+  /* El título se achica con su columna y no con la ventana: así "demostración," entra entera en cualquier ancho. */
+  /* "demostración," mide 9,3 veces el tamaño de la letra: con 10,4cqi ocupa el 97% de la columna. */
+  @supports (font-size: 1cqi) { h1 { font-size: clamp(28px, 10.4cqi, 84px); hyphens: manual; } }
   h1 span { color: var(--proof); }
   .intro { margin: 32px 0 0; max-width: 620px; font-size: 20px; color: var(--fg-soft); }
+  .legend { list-style: none; margin: 28px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 14px; color: var(--muted); }
+  .legend li { display: flex; align-items: center; gap: 8px; }
+  .sw { width: 14px; height: 14px; border-radius: 4px; }
+  .sw.ok { background: var(--proof); }
+  .sw.no { background: var(--fail); }
+  .sw.trust { border: 1px dashed var(--fg-soft); }
+  .word { border-bottom: 1px dashed var(--proof); color: var(--fg-soft); }
   .forall { flex: 1 1 260px; max-width: 280px; }
   .forall svg { display: block; width: 100%; height: auto; fill: var(--proof); }
   @media (max-width: 760px) {

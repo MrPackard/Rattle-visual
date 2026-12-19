@@ -1,0 +1,195 @@
+---
+// "Rompé el código": el lector predice qué cambios siguen demostrando y cuáles no.
+// Los cambios y sus resultados se leen, al compilar el sitio, del script oficial
+// tests/programs/variants.sh (fragmento registrado `quadratic-variants`). Nada de eso
+// se corre acá: `proves` y `fails` son lo que ese script exige en el repo de Rattle.
+import manifest from '../../snippets/manifest.json';
+import { rattleSource } from '../lib/sources';
+import { findVariant, parseVariants, type VariantCase } from '../lib/variants';
+import script from '../../snippets/rattle/quadratic-variants.sh?raw';
+
+const SNIPPET = manifest.snippets.find((s) => s.id === 'quadratic-variants');
+if (!SNIPPET) throw new Error('Falta el fragmento quadratic-variants en el manifiesto');
+const cases = parseVariants(script);
+const source = (c: VariantCase) =>
+  rattleSource(SNIPPET.source, SNIPPET.lines[0] - 1 + c.lines[0], SNIPPET.lines[0] - 1 + c.lines[1]);
+
+/** Cada lugar del código, con sus cambios: el título es el del script y la explicación es nuestra. */
+const places = [
+  {
+    where: 'El if que decide si hay raíz',
+    options: [
+      {
+        title: 'naming the least discriminant',
+        why: 'Le pone nombre al cero y compara contra ese nombre. El dato que deja el if pasa a llamarse de otra forma, así que también hay que renombrarlo en la demostración: por eso son dos ediciones.',
+      },
+      {
+        title: 'the square root of a number that may be negative',
+        why: 'Ahora el if solo descarta lo que es menor que −1. Un discriminante de −0.5 seguiría de largo hasta sqrt, y ya no se puede demostrar que no es negativo.',
+      },
+    ],
+  },
+  {
+    where: 'El chequeo de que a no es cero, en el programa que llama a root',
+    options: [
+      { title: 'another test that a is not 0', why: 'Es la misma pregunta escrita de otra manera.' },
+      {
+        title: 'letting a be 0',
+        why: 'Saca el chequeo del código y su parte de la especificación. La llamada a root queda sin nadie que demuestre que a no es cero, y el build lo reclama.',
+      },
+    ],
+  },
+  {
+    where: 'El 4 de la fórmula, en la especificación',
+    options: [
+      { title: 'another spelling of 4 in the specs', why: 'El mismo 4, escrito con un paso intermedio.' },
+      {
+        title: 'claiming b² - 2ac',
+        why: 'Deja el 4 escrito igual que el two de la especificación. Diría b² − 2ac mientras el código calcula b² − 4ac, y la demostración ya no cierra.',
+      },
+    ],
+  },
+  {
+    where: 'El contrato del programa de prueba, que termina con el código 3',
+    options: [
+      { title: 'another spelling of its status', why: '1 + 2 es otra forma de escribir 3.' },
+      { title: 'claiming another status', why: 'El programa devuelve 3, y la demostración del repo prueba eso. Con 4 en el contrato, esa demostración ya no coincide con la cláusula.' },
+    ],
+  },
+  {
+    where: 'La marca #[total] de las tres funciones del crate roots',
+    options: [
+      {
+        title: "claiming to end, when its callees' contracts don't",
+        why: 'Con #[never_panics] las funciones prometen no entrar en pánico, pero ya no prometen terminar. El programa principal sigue siendo #[total] y las llama: le falta de dónde sacar que root termina.',
+      },
+    ],
+  },
+].map((place) => ({
+  ...place,
+  options: place.options.map((option) => ({ ...option, variant: findVariant(cases, option.title) })),
+}));
+const total = places.reduce((count, place) => count + place.options.length, 0);
+---
+<div class="widget lab">
+  <div class="head">
+    <p class="widget-label">Rompé el código: ¿sigue demostrando?</p>
+    <p class="score" aria-live="polite"><span data-out="right">0</span> de <span data-out="done">0</span> aciertos · {total} cambios</p>
+  </div>
+  <p class="intro">
+    El repo de Rattle cambia sus propios ejemplos a propósito y exige que cada cambio siga demostrando o deje de
+    hacerlo. Predecí cada uno antes de mirar.
+  </p>
+
+  {places.map((place) => (
+    <section class="place">
+      <h4>{place.where}</h4>
+      <div class="options">
+        {place.options.map(({ variant, why }) => (
+          <article class="option" data-verdict={variant.verdict}>
+            <div class="diff">
+              {variant.edits.map((edit) => (
+                <div class="edit">
+                  <span class="file">{edit.file}</span>
+                  <pre class="del"><span aria-hidden="true">− </span><span class="vh">antes: </span>{edit.before}</pre>
+                  <pre class="add"><span aria-hidden="true">+ </span><span class="vh">después: </span>{edit.after === '' ? '(se borra)' : edit.after}</pre>
+                </div>
+              ))}
+            </div>
+            <div class="ask" role="group" aria-label="Tu predicción">
+              <button type="button" class="btn quiet" data-guess="proves" aria-pressed="false">Sigue demostrando</button>
+              <button type="button" class="btn quiet" data-guess="fails" aria-pressed="false">El build falla</button>
+            </div>
+            <div class="reveal" hidden>
+              <p class="result">
+                <span class:list={['tag', variant.verdict === 'proves' ? 'proved' : 'breaks']}>
+                  {variant.verdict === 'proves' ? 'Sigue demostrando' : 'El build falla'}
+                </span>
+                <span class="feedback" data-out="feedback"></span>
+              </p>
+              <p>{why}</p>
+              {variant.reasons.length > 0 && (
+                <p class="reasons">
+                  El primer error tiene que contener:
+                  {variant.reasons.map((reason) => <code>{reason}</code>)}
+                </p>
+              )}
+              <p class="refs">
+                <a href={source(variant)}>variants.sh</a> · el script lo llama <q>{variant.title}</q>
+              </p>
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+  ))}
+
+  <p class="footnote">
+    Mostramos {total} de los {cases.length} casos que el script tiene para este ejemplo
+    (<a href={rattleSource(SNIPPET.source, SNIPPET.lines[0], SNIPPET.lines[1])}>todos</a>). Una variante muestra dónde
+    se traba una demostración, no que no exista otra
+    (<a href={rattleSource('rattle/tests/programs/README.md', 113)}>README</a>). Los cambios, los títulos en inglés y
+    los textos de error son del script; las explicaciones en castellano son nuestras. En TypeScript o en Rust, un
+    cambio equivalente compila sin aviso y puede llegar a producción si ningún test lo cubre.
+  </p>
+</div>
+
+<script>
+  for (const lab of document.querySelectorAll<HTMLElement>('.lab')) {
+    const options = [...lab.querySelectorAll<HTMLElement>('.option')];
+    const out = (name: string) => lab.querySelector<HTMLElement>(`.score [data-out="${name}"]`)!;
+
+    const updateScore = () => {
+      const answered = options.filter((o) => o.dataset.guess);
+      out('done').textContent = String(answered.length);
+      out('right').textContent = String(answered.filter((o) => o.dataset.guess === o.dataset.verdict).length);
+    };
+
+    for (const option of options) {
+      const buttons = [...option.querySelectorAll<HTMLButtonElement>('[data-guess]')];
+      for (const button of buttons) {
+        button.addEventListener('click', () => {
+          const isRight = button.dataset.guess === option.dataset.verdict;
+          option.dataset.guess = button.dataset.guess;
+          for (const other of buttons) {
+            other.setAttribute('aria-pressed', String(other === button));
+            other.disabled = true;
+          }
+          option.querySelector<HTMLElement>('[data-out="feedback"]')!.textContent = isRight ? 'Acertaste.' : 'Era al revés.';
+          option.querySelector<HTMLElement>('.reveal')!.hidden = false;
+          updateScore();
+        });
+      }
+    }
+  }
+</script>
+
+<style>
+  .lab { display: flex; flex-direction: column; gap: 20px; }
+  .head { display: flex; flex-wrap: wrap; gap: 8px 16px; justify-content: space-between; align-items: baseline; }
+  .score { margin: 0; font: 14px var(--mono); color: var(--fg-soft); }
+  .intro { margin: 0; max-width: 760px; color: var(--fg-soft); }
+  .place { display: flex; flex-direction: column; gap: 10px; }
+  h4 { margin: 0; font: 600 16px var(--body); }
+  .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 12px; }
+  .option { min-width: 0; padding: 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel); display: flex; flex-direction: column; gap: 12px; }
+  .option[data-guess][data-verdict='proves'] { border-color: var(--proof); }
+  .option[data-guess][data-verdict='fails'] { border-color: var(--fail); }
+  .diff { display: grid; gap: 10px; }
+  .edit { display: grid; gap: 2px; min-width: 0; }
+  .file { font: 12px var(--mono); color: var(--muted); overflow-wrap: anywhere; }
+  .edit pre { margin: 0; padding: 4px 8px; border-radius: 6px; overflow-x: auto; font: 13px/1.6 var(--mono); }
+  .del { background: rgb(255 91 31 / 0.14); color: var(--fg-soft); }
+  .add { background: rgb(215 255 58 / 0.12); color: var(--fg); }
+  .ask { display: flex; flex-wrap: wrap; gap: 8px; }
+  .ask .btn { flex: 1 1 150px; }
+  .ask .btn[aria-pressed='true'] { background: var(--fg); color: var(--bg); border-color: var(--fg); opacity: 1; }
+  .reveal { display: flex; flex-direction: column; gap: 8px; }
+  .reveal[hidden] { display: none; }
+  .reveal p { margin: 0; font-size: 15px; color: var(--fg-soft); }
+  .result { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .feedback { font-weight: 600; color: var(--fg); }
+  .reasons code { margin-left: 6px; padding: 1px 6px; border-radius: 4px; background: var(--raised); color: var(--fail); font: 13px var(--mono); }
+  .refs { font: 13px var(--mono) !important; }
+  .footnote { margin: 0; max-width: 900px; }
+</style>

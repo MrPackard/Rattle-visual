@@ -1,0 +1,3 @@
+# Los fragmentos son copias byte a byte del repo oficial: siempre con fin de línea LF,
+# también en Windows, para que `npm run check:snippets` compare lo mismo en todos lados.
+snippets/rattle/** text eol=lf

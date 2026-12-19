@@ -30,3 +30,23 @@ fn con_a_cero_puede_dar_infinito() {
 fn con_numeros_enormes_devuelve_nan() {
     assert!(root(1e200, 1e200, 1e200).unwrap().is_nan());
 }
+
+/// El contraejemplo que fast-check encuentra en TypeScript: 4·a se va a -∞, y -∞ · 0 es NaN.
+#[test]
+fn el_contraejemplo_de_fast_check_devuelve_nan() {
+    assert!(root(-4.49423283715579e307, 0.0, 0.0).unwrap().is_nan());
+}
+
+/// Estas entradas cumplen el `requires` de Rattle (a, b y c no pasan de 2^500 y a no es 0).
+/// Con un a diminuto y un b grande, la división se va a infinito, que no es NaN.
+#[test]
+fn con_a_diminuto_y_b_grande_devuelve_infinito() {
+    assert_eq!(root(1e-300, -1e150, 1.0), Some(f64::INFINITY));
+}
+
+/// También cumplen el `requires`. La fórmula con cada paso redondeado da 0,
+/// que no es una raíz de x² + 1e9·x + 1.
+#[test]
+fn con_b_enorme_devuelve_cero() {
+    assert_eq!(root(1.0, 1e9, 1.0), Some(0.0));
+}

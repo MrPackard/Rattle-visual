@@ -1,0 +1,199 @@
+---
+// El contrato de decompress como tabla: para cada situación real, qué respuestas deja
+// pasar. Lo permitido sale de src/lib/contract-matrix.ts (con tests) y las cláusulas se
+// leen del fragmento registrado, sin retocar.
+import { ANSWERS, REALITIES, allows, type Answer, type Reality } from '../lib/contract-matrix';
+import decompressCode from '../../snippets/rattle/zlib-decompress.rt?raw';
+
+const clauseLine = (n: number) => decompressCode.split('\n')[n - 1].trim();
+
+const REALITY: Record<Reality, { short: string; long: string }> = {
+  fits: { short: 'Válido y entra', long: 'el flujo es válido y sus datos entran en el buffer' },
+  'too-big': { short: 'Válido, no entra', long: 'el flujo es válido, pero sus datos no entran en el buffer' },
+  // El README del ejemplo lo llama "malformed": la referencia no lo puede decodificar. Un flujo corrupto es el caso típico.
+  corrupt: { short: 'Malformado', long: 'el flujo está malformado, por ejemplo corrupto: la referencia no lo puede decodificar' },
+};
+const ANSWER: Record<Answer, { name: string; means: string; clause: string; reads: string }> = {
+  ok: {
+    name: 'Ok n',
+    means: 'listo, escribí n bytes',
+    clause: clauseLine(4),
+    reads: 'n no pasa del tamaño del buffer, y la referencia decodifica el flujo justo a esos n bytes.',
+  },
+  invalid: {
+    name: 'Invalid',
+    means: 'el flujo no es válido',
+    clause: clauseLine(5),
+    reads: 'La referencia no puede decodificar el flujo: da None.',
+  },
+  'too-small': {
+    name: 'TooSmall',
+    means: 'el buffer es chico',
+    clause: clauseLine(6),
+    reads: 'Para cualquier lista all: si la referencia decodifica el flujo a all, entonces el buffer es más chico que all.',
+  },
+};
+const WHY: Record<Reality, Record<Answer, string>> = {
+  fits: {
+    ok: 'Es la respuesta esperada: los n bytes que escribió son los que decodifica la referencia.',
+    invalid: 'La referencia sí decodifica el flujo. Responder Invalid afirmaría que da None, y es falso.',
+    'too-small': 'La referencia decodifica el flujo a datos que sí entran. La cláusula exige que el buffer sea más chico que esos datos, y no lo es.',
+  },
+  'too-big': {
+    ok: 'Los n bytes tendrían que ser todo lo que decodifica la referencia, y eso no entra en el buffer.',
+    invalid: 'La referencia sí decodifica el flujo. Responder Invalid afirmaría que da None, y es falso.',
+    'too-small': 'Es la respuesta esperada: los datos existen y son más grandes que el buffer.',
+  },
+  corrupt: {
+    ok: 'La referencia da None, así que no hay datos con los que los n bytes puedan coincidir.',
+    invalid: 'Es la respuesta esperada: la referencia da None.',
+    'too-small': 'La referencia da None: no existe ningún all que decodifique. Una promesa de la forma "si pasa X, entonces Y" se cumple sola cuando X no pasa nunca. Por eso TooSmall también vale acá.',
+  },
+};
+const SURPRISE = { reality: 'corrupt', answer: 'too-small' } as const;
+const cells = REALITIES.flatMap((reality) => ANSWERS.map((answer) => ({ reality, answer, isAllowed: allows(reality, answer) })));
+---
+<div class="widget matrix">
+  <div class="head">
+    <p class="widget-label">Qué respuestas permite el contrato: tocá cada casillero</p>
+    <p class="count" aria-live="polite"><span data-out="seen">0</span> de {cells.length} vistos</p>
+  </div>
+  <p class="intro">
+    Cada fila es lo que pasa de verdad con el flujo. Cada columna es una respuesta de <code>decompress</code>.
+    Predecí antes de tocar: ¿el contrato deja pasar esa respuesta en esa situación?
+  </p>
+
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col"><span class="vh">Lo que pasa de verdad</span></th>
+          {ANSWERS.map((answer) => (
+            <th scope="col"><code>{ANSWER[answer].name}</code><span>{ANSWER[answer].means}</span></th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {REALITIES.map((reality) => (
+          <tr>
+            <th scope="row">{REALITY[reality].short}</th>
+            {ANSWERS.map((answer) => (
+              <td>
+                <button
+                  type="button"
+                  class="cell"
+                  data-cell={`${reality}:${answer}`}
+                  data-allowed={String(allows(reality, answer))}
+                  aria-pressed="false"
+                  aria-label={`Si ${REALITY[reality].long}, ¿puede responder ${ANSWER[answer].name}?`}
+                >
+                  <span class="hidden-mark" aria-hidden="true">?</span>
+                  <span class="shown-mark">{allows(reality, answer) ? '✓ Permitido' : '✗ Prohibido'}</span>
+                </button>
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="details" aria-live="polite">
+    <p class="empty" data-out="empty">Tocá un casillero para ver qué dice la cláusula.</p>
+    {cells.map(({ reality, answer, isAllowed }) => (
+      <article class="detail" data-detail={`${reality}:${answer}`} hidden>
+        <div class="top">
+          <span class:list={['tag', isAllowed ? 'proved' : 'plain']}>{isAllowed ? 'El contrato lo permite' : 'El contrato lo prohíbe'}</span>
+          {reality === SURPRISE.reality && answer === SURPRISE.answer && <span class="tag breaks">La sorpresa</span>}
+        </div>
+        <p class="case">Si {REALITY[reality].long}, ¿puede responder <code>{ANSWER[answer].name}</code>?</p>
+        <p class="clause"><code>{ANSWER[answer].clause}</code></p>
+        <p><b>Lo que dice esa cláusula:</b> {ANSWER[answer].reads}</p>
+        <p><b>En esta situación:</b> {WHY[reality][answer]}</p>
+      </article>
+    ))}
+  </div>
+  <button type="button" class="btn quiet" data-action="all">Mostrar todos</button>
+</div>
+
+<script>
+  for (const widget of document.querySelectorAll<HTMLElement>('.matrix')) {
+    const cells = [...widget.querySelectorAll<HTMLButtonElement>('.cell')];
+    const details = [...widget.querySelectorAll<HTMLElement>('.detail')];
+    const seen = widget.querySelector<HTMLElement>('[data-out="seen"]')!;
+    const all = widget.querySelector<HTMLButtonElement>('[data-action="all"]')!;
+
+    const updateCount = () => {
+      const count = cells.filter((cell) => cell.classList.contains('is-seen')).length;
+      seen.textContent = String(count);
+      // No se deshabilita de verdad: un botón deshabilitado pierde el foco del teclado.
+      all.setAttribute('aria-disabled', String(count === cells.length));
+    };
+    const reveal = (cell: HTMLButtonElement) => {
+      cell.classList.add('is-seen');
+      const label = cell.getAttribute('aria-label') ?? '';
+      const answer = cell.dataset.allowed === 'true' ? 'Sí, lo permite.' : 'No, lo prohíbe.';
+      if (!label.endsWith(answer)) cell.setAttribute('aria-label', `${label} ${answer}`);
+    };
+
+    for (const cell of cells) {
+      cell.addEventListener('click', () => {
+        reveal(cell);
+        for (const other of cells) other.setAttribute('aria-pressed', String(other === cell));
+        for (const detail of details) detail.hidden = detail.dataset.detail !== cell.dataset.cell;
+        widget.querySelector<HTMLElement>('[data-out="empty"]')!.hidden = true;
+        updateCount();
+      });
+    }
+    all.addEventListener('click', () => {
+      cells.forEach(reveal);
+      updateCount();
+    });
+  }
+</script>
+
+<style>
+  .matrix { display: flex; flex-direction: column; gap: 20px; align-items: stretch; }
+  .head { display: flex; flex-wrap: wrap; gap: 8px 16px; justify-content: space-between; align-items: baseline; }
+  .count { margin: 0; font: 14px var(--mono); color: var(--fg-soft); }
+  .intro { margin: 0; max-width: 760px; color: var(--fg-soft); }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; min-width: 300px; border-collapse: separate; border-spacing: 6px; table-layout: fixed; }
+  thead th { padding: 0 4px 6px; text-align: left; vertical-align: bottom; font-weight: 400; }
+  thead th code { display: block; font: 600 15px var(--mono); color: var(--fg); }
+  thead th span { display: block; font-size: 13px; line-height: 1.3; color: var(--muted); }
+  tbody th { padding-right: 8px; text-align: left; font: 500 15px var(--body); color: var(--fg-soft); }
+  td { padding: 0; }
+  .cell { width: 100%; min-height: 64px; padding: 6px; border-radius: 12px; border: 1px dashed var(--line-strong); background: var(--panel); color: var(--fg-soft); font: 600 14px var(--body); cursor: pointer; transition: background-color var(--fast), border-color var(--fast); }
+  .cell:hover { border-color: var(--fg-soft); }
+  .cell:focus-visible { outline: 3px solid var(--proof); outline-offset: 2px; }
+  .hidden-mark { font: 800 20px var(--display); color: var(--muted); }
+  .shown-mark { display: none; }
+  .cell.is-seen { border-style: solid; }
+  .cell.is-seen .hidden-mark { display: none; }
+  .cell.is-seen .shown-mark { display: inline; }
+  .cell.is-seen[data-allowed='true'] { background: rgb(215 255 58 / 0.14); border-color: var(--proof); color: var(--fg); }
+  .cell.is-seen[data-allowed='false'] { background: transparent; border-color: var(--line-strong); color: var(--muted); }
+  .cell.is-seen[data-cell='corrupt:too-small'] { border: 2px solid var(--fail); background: rgb(255 91 31 / 0.14); color: var(--fg); }
+  .cell[aria-pressed='true'] { box-shadow: 0 0 0 2px var(--fg); }
+
+  .details { min-height: 150px; }
+  .empty { margin: 0; padding: 20px; border-radius: 16px; border: 1px dashed var(--line-strong); color: var(--muted); }
+  .detail { padding: 20px 24px; border-radius: 16px; background: var(--raised); display: flex; flex-direction: column; gap: 10px; max-width: 860px; }
+  .detail p { margin: 0; color: var(--fg-soft); }
+  .detail b { color: var(--fg); }
+  .top { display: flex; flex-wrap: wrap; gap: 8px; }
+  .case { font-size: 18px; color: var(--fg) !important; }
+  .clause { overflow-x: auto; }
+  .clause code { font-size: 13px; white-space: pre; color: var(--code); }
+  .btn { align-self: flex-start; }
+  @media (max-width: 600px) {
+    table { min-width: 0; border-spacing: 4px; }
+    thead th { padding: 0 0 6px; }
+    thead th code { font-size: 12px; }
+    thead th span { display: none; }
+    tbody th { padding-right: 4px; font-size: 13px; }
+    .cell { padding: 4px; font-size: 12px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .cell { transition: none; } }
+</style>

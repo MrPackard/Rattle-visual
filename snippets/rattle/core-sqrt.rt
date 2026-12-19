@@ -1,0 +1,7 @@
+    #[inline]
+    pub fn sqrt(self) -> f64
+        requires { specs.f64.NotNan (specs.f64.sqrt self) }
+        ensures { result ≡ specs.f64.sqrt self }
+    {
+        intrinsics::sqrt(self)
+    }

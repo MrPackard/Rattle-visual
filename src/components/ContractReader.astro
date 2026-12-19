@@ -1,0 +1,197 @@
+---
+// El contrato de root, cláusula por cláusula: qué dice en castellano, quién lo tiene
+// que demostrar y qué líneas de specs/ lo definen. Los dos códigos son fragmentos
+// oficiales registrados en snippets/manifest.json.
+import CodeLines from './CodeLines.astro';
+import { sliceLines, type MarkSpec } from '../lib/marks';
+import { rattleSource, snippetSource } from '../lib/sources';
+import rootCode from '../../snippets/rattle/quadratic-root.rt?raw';
+import specsCode from '../../snippets/rattle/quadratic-specs.antt?raw';
+
+const contract = sliceLines(rootCode, 1, 6);
+const guide = (line: number) => rattleSource('rattle/docs/GUIDE.md', line);
+const programs = (line: number) => rattleSource('rattle/tests/programs/README.md', line);
+const crate = 'rattle/tests/programs/quadratic/roots';
+
+interface Clause {
+  id: string;
+  line: number;
+  text: string;
+  who: 'caller' | 'function';
+  says: string;
+  why?: string;
+  missing?: string;
+  /** Líneas del fragmento de specs que definen sus palabras. La primera es la principal. */
+  specs: [number, number][];
+  sources: { label: string; href: string }[];
+}
+
+const clauses: Clause[] = [
+  {
+    id: 'total',
+    line: 1,
+    text: '#[total]',
+    who: 'function',
+    says: 'La función no entra en pánico y termina, siempre que ningún hilo se quede sin tiempo de procesador. Sin esta marca, una función puede no devolver nunca, y entonces lo que promete "al devolver" no dice nada.',
+    specs: [],
+    sources: [{ label: 'guía', href: guide(94) }],
+  },
+  {
+    id: 'moderate',
+    line: 3,
+    text: 'requires { specs.IsModerate a × specs.IsModerate b × specs.IsModerate c }',
+    who: 'caller',
+    says: 'Antes de llamar, a, b y c tienen que ser "moderados". La palabra está definida en specs/: el número, sin su signo, es menor o igual que huge. Y huge es 2⁵⁰⁰, más o menos un 3 seguido de 150 ceros.',
+    why: 'El comentario del código dice para qué: los límites mantienen finito cada producto, porque restar un infinito de otro daría NaN.',
+    specs: [[10, 14]],
+    sources: [
+      { label: 'guía', href: guide(91) },
+      { label: 'comentario del código', href: rattleSource(`${crate}/src/lib.rt`, 8, 9) },
+      { label: 'el límite es 2⁵⁰⁰', href: programs(10) },
+    ],
+  },
+  {
+    id: 'nonzero',
+    line: 4,
+    text: 'requires { specs.IsNonzero a }',
+    who: 'caller',
+    says: 'Antes de llamar, a no puede ser cero. En specs/ está dicho así: comparar a con zero da falso.',
+    why: 'Con a = 0, la última cuenta divide por 2·a, que es cero.',
+    specs: [
+      [16, 17],
+      [1, 2],
+    ],
+    sources: [{ label: 'guía', href: guide(91) }],
+  },
+  {
+    id: 'value',
+    line: 5,
+    text: 'ensures value { result ≡ specs.root a b c }',
+    who: 'function',
+    says: 'Al devolver, el resultado es exactamente root de la especificación: la misma fórmula, cuenta por cuenta, cada una redondeada a binary64, que es el formato del f64. Si el discriminante es menor que cero, none.',
+    missing: 'No dice que sea la raíz exacta de la ecuación. Es la fórmula con cada paso redondeado: para (1, 1e9, 1) da 0.',
+    specs: [
+      [26, 37],
+      [4, 8],
+    ],
+    sources: [
+      { label: 'guía', href: guide(92) },
+      { label: 'cada operación redondea', href: rattleSource(`${crate}/specs/Lib.antt`, 4) },
+      { label: 'el caso que da 0', href: programs(106) },
+    ],
+  },
+  {
+    id: 'not_nan',
+    line: 6,
+    text: 'ensures not_nan { specs.HasNoNan result }',
+    who: 'function',
+    says: 'Al devolver, el resultado no es NaN. En specs/ son dos casos: si es none, no hay nada que probar (Unit); si es some x, preguntar si x es NaN da falso.',
+    missing: 'No prohíbe infinito.',
+    specs: [[22, 24]],
+    sources: [
+      { label: 'guía', href: guide(92) },
+      { label: 'un infinito no es NaN', href: rattleSource('rattle/logic/semantics/ieee/src/Float.antt', 47, 50) },
+    ],
+  },
+];
+const marks: MarkSpec[] = clauses.map(({ id, line, text }) => ({ id, line, text }));
+const first = 'moderate';
+
+const symbols = [
+  { s: '≡', means: 'es igual a' },
+  { s: '×', means: 'y' },
+  { s: '→', means: 'en una cláusula, "implica". En la primera línea de una definición de specs/, separa lo que recibe de lo que devuelve: IsModerate recibe un Float' },
+  { s: 'specs.', means: 'una definición de la carpeta specs/' },
+  { s: 'result', means: 'lo que devuelve la función' },
+  { s: 'f x y', means: 'aplicar f a x y a y: sin paréntesis ni comas' },
+  { s: 'value, not_nan', means: 'el nombre de cada cláusula' },
+];
+---
+<div class="widget reader">
+  <p class="widget-label">Leé el contrato: tocá una cláusula</p>
+  <div class="contract">
+    <CodeLines label="Rattle · la firma y el contrato de root" code={contract} marks={marks} markHint="explicar esta parte" />
+    <p class="source"><a href={snippetSource('quadratic-root')}>Fuente: roots/src/lib.rt</a></p>
+  </div>
+  <div class="cols">
+    <div class="panels" aria-live="polite">
+      {clauses.map((c) => (
+        <article class="panel" data-clause={c.id} data-specs={c.specs.map((r) => r.join('-')).join(',')} hidden={c.id !== first}>
+          <span class:list={['tag', c.who === 'caller' ? 'yours' : 'proved']}>
+            {c.who === 'caller' ? 'Lo demuestra quien llama' : 'Lo demuestra la función'}
+          </span>
+          <p class="says">{c.says}</p>
+          {c.why && <p><b>Para qué:</b> {c.why}</p>}
+          {c.missing && <p class="missing"><b>Lo que no dice:</b> {c.missing}</p>}
+          {c.who === 'caller' && <p>Nada lo chequea mientras el programa corre: se demuestra antes.</p>}
+          {c.specs.length === 0 && <p>No usa ninguna palabra de specs/.</p>}
+          <p class="refs">{c.sources.map((s, i) => <Fragment>{i > 0 && ' · '}<a href={s.href}>{s.label}</a></Fragment>)}</p>
+        </article>
+      ))}
+    </div>
+    <div class="specs">
+      <CodeLines label="AnTT · roots/specs/Lib.antt" code={specsCode} maxHeight={330} />
+      <p class="source"><a href={snippetSource('quadratic-specs')}>Fuente: roots/specs/Lib.antt</a></p>
+    </div>
+  </div>
+  <dl class="symbols">
+    {symbols.map((x) => (
+      <div><dt><code>{x.s}</code></dt><dd>{x.means}</dd></div>
+    ))}
+  </dl>
+  <p class="footnote">
+    Lo que va entre llaves está escrito en AnTT (<a href={guide(63)}>guía</a>,
+    <a href={guide(71)}>los operadores</a>, <a href={guide(84)}>cómo se lee una definición</a>). El nombre de cada
+    cláusula, como <code>value</code> o <code>not_nan</code>, es de Rattle
+    (<a href={rattleSource('rattle/docs/REFERENCE.md', 188)}>referencia</a>). Una cláusula nunca se ejecuta: es una
+    afirmación para demostrar.
+  </p>
+</div>
+
+<script>
+  for (const reader of document.querySelectorAll<HTMLElement>('.reader')) {
+    const marks = [...reader.querySelectorAll<HTMLButtonElement>('.contract .mark')];
+    const panels = [...reader.querySelectorAll<HTMLElement>('.panel')];
+    const specLines = [...reader.querySelectorAll<HTMLElement>('.specs .line')];
+    const scroller = reader.querySelector<HTMLElement>('.specs pre')!;
+
+    const activate = (id: string) => {
+      const panel = panels.find((p) => p.dataset.clause === id);
+      if (!panel) return;
+      for (const p of panels) p.hidden = p !== panel;
+      for (const mark of marks) mark.setAttribute('aria-pressed', String(mark.dataset.mark === id));
+      const ranges = (panel.dataset.specs ?? '').split(',').filter(Boolean).map((r) => r.split('-').map(Number));
+      const isLit = (n: number) => ranges.some(([from, to]) => n >= from && n <= to);
+      for (const line of specLines) line.classList.toggle('is-on', isLit(Number(line.dataset.line)));
+      // Centra la primera definición dentro del panel, sin mover la página.
+      const [from, to] = (ranges[0] ?? []).map((n) => specLines[n - 1]);
+      if (from && to) {
+        const height = to.offsetTop + to.offsetHeight - from.offsetTop;
+        scroller.scrollTop = Math.max(0, from.offsetTop - Math.max(8, (scroller.clientHeight - height) / 2));
+      }
+    };
+
+    for (const mark of marks) mark.addEventListener('click', () => activate(mark.dataset.mark!));
+    activate(panels.find((p) => !p.hidden)?.dataset.clause ?? 'moderate');
+  }
+</script>
+
+<style>
+  .reader { display: flex; flex-direction: column; gap: 20px; }
+  .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 20px; align-items: start; }
+  .contract, .specs { min-width: 0; }
+  .specs :global(pre) { position: relative; }
+  .panel { padding: 20px; border-radius: 16px; background: var(--raised); display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+  .panel p { margin: 0; font-size: 15px; color: var(--fg-soft); }
+  .panel .says { font-size: 17px; color: var(--fg); }
+  .panel b { color: var(--fg); }
+  .missing { padding-left: 12px; border-left: 3px solid var(--fail); }
+  .refs { font: 13px var(--mono) !important; }
+  .symbols { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px 20px; }
+  .symbols div { display: flex; gap: 10px; align-items: baseline; }
+  .symbols dt { flex: none; }
+  .symbols code { padding: 2px 8px; border-radius: 6px; background: var(--raised); color: var(--proof); font: 600 14px var(--mono); }
+  .symbols dd { margin: 0; font-size: 15px; color: var(--fg-soft); }
+  .footnote { margin: 0; }
+  @media (max-width: 900px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+</style>

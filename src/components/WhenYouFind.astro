@@ -5,7 +5,7 @@ interface Props { rows: Row[] }
 const { rows } = Astro.props;
 const stages = ['Al compilar', 'Al testear', 'En producción'];
 ---
-<ul class="cards">
+<ul class="cards" role="list">
   {rows.map((r) => (
     <li class={`card ${r.tone}`}>
       <b>{r.who}</b>

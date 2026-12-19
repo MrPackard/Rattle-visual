@@ -73,6 +73,99 @@
         37,
         58
       ]
+    },
+    {
+      "id": "quadratic-specs",
+      "file": "snippets/rattle/quadratic-specs.antt",
+      "source": "rattle/tests/programs/quadratic/roots/specs/Lib.antt",
+      "lines": [
+        14,
+        50
+      ]
+    },
+    {
+      "id": "quadratic-proof-root",
+      "file": "snippets/rattle/quadratic-proof-root.antt",
+      "source": "rattle/tests/programs/quadratic/roots/proofs/Root.antt",
+      "lines": [
+        41,
+        70
+      ]
+    },
+    {
+      "id": "quadratic-build",
+      "file": "snippets/rattle/quadratic-build.bazel",
+      "source": "rattle/tests/programs/quadratic/roots/BUILD.bazel",
+      "lines": [
+        4,
+        6
+      ]
+    },
+    {
+      "id": "quadratic-variants",
+      "file": "snippets/rattle/quadratic-variants.sh",
+      "source": "rattle/tests/programs/variants.sh",
+      "lines": [
+        161,
+        242
+      ]
+    },
+    {
+      "id": "core-sqrt",
+      "file": "snippets/rattle/core-sqrt.rt",
+      "source": "rattle/library/core/src/num.rt",
+      "lines": [
+        62,
+        68
+      ]
+    },
+    {
+      "id": "zlib-is-header",
+      "file": "snippets/rattle/zlib-is-header.rt",
+      "source": "rattle/examples/zlib/format/src/zlib.rt",
+      "lines": [
+        26,
+        31
+      ]
+    },
+    {
+      "id": "zlib-stored-size",
+      "file": "snippets/rattle/zlib-stored-size.rt",
+      "source": "rattle/examples/zlib/format/src/zlib.rt",
+      "lines": [
+        33,
+        39
+      ]
+    }
+  ],
+  "files": [
+    {
+      "source": "rattle/tests/programs/quadratic/roots/BUILD.bazel",
+      "lines": 6
+    },
+    {
+      "source": "rattle/tests/programs/quadratic/roots/src/lib.rt",
+      "lines": 40
+    },
+    {
+      "source": "rattle/tests/programs/quadratic/roots/specs/Lib.antt",
+      "lines": 50
+    },
+    {
+      "source": "rattle/tests/programs/quadratic/roots/proofs/Lib.antt",
+      "lines": 16
+    },
+    {
+      "source": "rattle/tests/programs/quadratic/roots/proofs/Root.antt",
+      "lines": 83
+    },
+    {
+      "source": "rattle/tests/programs/quadratic/roots/proofs/NoNan.antt",
+      "lines": 192
+    },
+    {
+      "source": "rattle/tests/programs/quadratic/roots/proofs/Values.antt",
+      "lines": 33
     }
   ]
 }

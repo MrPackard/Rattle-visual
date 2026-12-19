@@ -1,0 +1,8 @@
+---
+// Una palabra que se puede tocar: abre su tarjeta del glosario (ver Glossary.astro).
+import { hasTerm } from '../data/glossary';
+interface Props { id: string }
+const { id } = Astro.props;
+if (!hasTerm(id)) throw new Error(`Término sin definición en el glosario: ${id}`);
+---
+<button type="button" class="term" popovertarget={`g-${id}`} data-term={id}><slot /></button>

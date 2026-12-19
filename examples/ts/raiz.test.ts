@@ -23,6 +23,19 @@ describe('raíz cuadrática en TypeScript', () => {
     expect(root(1e200, 1e200, 1e200)).toBeNaN();
   });
 
+  it('el contraejemplo de fast-check devuelve NaN: 4·a se va a -∞, y -∞ · 0 es NaN', () => {
+    expect(root(-4.49423283715579e307, 0, 0)).toBeNaN();
+  });
+
+  // Los dos casos que siguen cumplen el requires de Rattle: a, b y c no pasan de 2^500 y a no es 0.
+  it('con un a diminuto y un b grande devuelve Infinity, que no es NaN', () => {
+    expect(root(1e-300, -1e150, 1)).toBe(Infinity);
+  });
+
+  it('con b enorme frente a a y c devuelve 0, que no es una raíz', () => {
+    expect(root(1, 1e9, 1)).toBe(0);
+  });
+
   // Un test por propiedades prueba cientos de entradas al azar. Acá le pedimos
   // "nunca devuelve NaN" y esperamos que encuentre un contraejemplo.
   it('un test por propiedades encuentra un contraejemplo', async () => {

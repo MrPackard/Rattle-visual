@@ -1,0 +1,291 @@
+---
+// El paso a paso de root: el lector elige a, b y c y ve cada operación, en cuál nace un
+// infinito o un NaN, y si esos números cumplen el `requires` del contrato de Rattle.
+// Los valores los calcula src/lib/root-trace.ts, con test contra examples/ts/raiz.ts.
+import { rattleSource, snippetSource } from '../lib/sources';
+
+const presets = [
+  { a: '1', b: '-5', c: '6', label: 'Caso feliz' },
+  { a: '1', b: '0', c: '1', label: 'Sin raíz real' },
+  { a: '0', b: '2', c: '1', label: 'a = 0' },
+  { a: '0', b: '-2', c: '1', label: 'a = 0, con otro b' },
+  { a: '1e200', b: '1e200', c: '1e200', label: 'Números enormes' },
+  { a: '-4.49423283715579e307', b: '0', c: '0', label: 'El que encontró fast-check' },
+  { a: '1e-300', b: '-1e150', c: '1', label: 'Cumple el contrato y da ∞' },
+  { a: '1', b: '1e9', c: '1', label: 'Cumple el contrato y da 0' },
+];
+const steps = [
+  { id: 'square', code: 'b * b' },
+  { id: 'fourA', code: '4.0 * a' },
+  { id: 'fourAC', code: '(4.0 * a) * c' },
+  { id: 'discriminant', code: 'b * b - 4.0 * a * c' },
+  { id: 'test', code: 'if discriminant < 0.0' },
+  { id: 'sqrt', code: 'discriminant.sqrt()' },
+  { id: 'numerator', code: 'discriminant.sqrt() - b' },
+  { id: 'twoA', code: '2.0 * a' },
+  { id: 'quotient', code: '(…) / (2.0 * a)' },
+];
+const checks = [
+  { id: 'moderateA', label: 'a no pasa de 2⁵⁰⁰, sin contar el signo' },
+  { id: 'moderateB', label: 'b no pasa de 2⁵⁰⁰, sin contar el signo' },
+  { id: 'moderateC', label: 'c no pasa de 2⁵⁰⁰, sin contar el signo' },
+  { id: 'nonzeroA', label: 'a no es cero' },
+];
+---
+<div class="widget run" id="correr" tabindex="-1">
+  <div class="head">
+    <p class="widget-label">Corré la fórmula paso a paso</p>
+    <button type="button" class="chip" data-action="copy" hidden>Copiar link a este caso</button>
+  </div>
+
+  <form class="inputs" novalidate>
+    {['a', 'b', 'c'].map((name) => (
+      <label class="field">
+        <span>{name}</span>
+        <input name={name} inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="correr-error" />
+      </label>
+    ))}
+  </form>
+  <p class="error" id="correr-error" role="alert" hidden></p>
+  <p class="vh" role="status" data-out="summary"></p>
+  <div class="presets" role="group" aria-label="Casos para probar">
+    {presets.map((p) => (
+      <button type="button" class="chip" data-a={p.a} data-b={p.b} data-c={p.c} aria-pressed="false">{p.label}</button>
+    ))}
+  </div>
+
+  <div class="cols">
+    <ol class="steps" role="list" aria-label="Las cuentas, en orden">
+      {steps.map((s) => (
+        <li class="step" data-step={s.id}>
+          <code class="expr">{s.code}</code>
+          <span class="ops" data-out="ops"></span>
+          <span class="val" data-out="val"></span>
+          <span class="why" data-out="why"></span>
+        </li>
+      ))}
+    </ol>
+
+    <div class="verdict">
+      <div class="box">
+        <p class="k">root devuelve</p>
+        <p class="big" data-out="result"></p>
+        <p class="say" data-out="plain"></p>
+      </div>
+      <div class="box">
+        <p class="k">El requires de Rattle, con estos números</p>
+        <ul class="checks" role="list">
+          {checks.map((c) => (
+            <li data-check={c.id}><span class="tick" aria-hidden="true"></span><span>{c.label}</span><span class="vh" data-out="state"></span></li>
+          ))}
+        </ul>
+        <p class="say" data-out="rattle"></p>
+      </div>
+    </div>
+  </div>
+
+  <p class="footnote">
+    Las cuentas las hace tu navegador con la versión TypeScript, que usa las mismas operaciones de f64 que Rust: los
+    ocho casos de arriba tienen test en los dos lenguajes. Rattle no corre acá: lo que decimos de Rattle sale de leer su contrato
+    (<a href={snippetSource('quadratic-root')}>código</a>, <a href={rattleSource('rattle/docs/GUIDE.md', 91)}>qué es un requires</a>,
+    <a href={rattleSource('rattle/tests/programs/README.md', 106)}>el caso que da 0</a>).
+  </p>
+</div>
+
+<script>
+  import { formatFloat, parseFloatInput, type ParseFailure } from '../lib/floats';
+  import { checkRequires, outcomeKind, traceRoot, type RootTrace } from '../lib/root-trace';
+  import { ORIGIN_TEXT, operandsText, PLAIN_TEXT, rattleText, testText, verdictSummary } from '../lib/root-words';
+
+  type Triple = { a: number; b: number; c: number };
+  const NAMES = ['a', 'b', 'c'] as const;
+  const DEFAULT: Triple = { a: 1, b: -5, c: 6 };
+  const COPY_LABEL = 'Copiar link a este caso';
+  const INPUT_ERROR: Record<ParseFailure, string> = {
+    empty: 'Falta un número.',
+    invalid: 'Escribí números, por ejemplo 2.5, -3 o 1e200.',
+    'too-large': 'Ese número no entra en un f64: el máximo es cerca de 1.8e308.',
+    'too-small': 'Ese número es tan chico que un f64 lo guarda como 0. Si querés probar con cero, escribí 0.',
+  };
+  function fromQuery(): Triple | null {
+    const params = new URLSearchParams(location.search);
+    const parsed = NAMES.map((name) => parseFloatInput(params.get(name) ?? ''));
+    const [a, b, c] = parsed.map((p) => (p.ok ? p.value : NaN));
+    return parsed.every((p) => p.ok) ? { a, b, c } : null;
+  }
+
+  const root = document.querySelector<HTMLElement>('.run');
+  if (root) {
+    const inputs = NAMES.map((name) => root.querySelector<HTMLInputElement>(`input[name="${name}"]`)!);
+    const presets = [...root.querySelectorAll<HTMLButtonElement>('.presets .chip')];
+    const error = root.querySelector<HTMLElement>('.error')!;
+    const cols = root.querySelector<HTMLElement>('.cols')!;
+    const copy = root.querySelector<HTMLButtonElement>('[data-action="copy"]')!;
+    const out = (name: string) => root.querySelector<HTMLElement>(`[data-out="${name}"]`)!;
+
+    const renderSteps = (trace: RootTrace) => {
+      let skippedShown = false;
+      for (const row of root.querySelectorAll<HTMLElement>('.step')) {
+        const cell = (name: string) => row.querySelector<HTMLElement>(`[data-out="${name}"]`)!;
+        const step = trace.steps.find((s) => s.id === row.dataset.step);
+        const isTest = row.dataset.step === 'test';
+        row.dataset.kind = isTest ? 'test' : (step?.kind ?? 'skipped');
+        cell('ops').textContent = isTest ? '¿es negativo?' : step ? operandsText(step) : '';
+        cell('val').textContent = isTest ? testText(trace) : step ? `= ${formatFloat(step.value)}` : 'no se ejecuta';
+        cell('why').textContent = step?.origin ? ORIGIN_TEXT[step.origin] : '';
+        if (!isTest && !step && !skippedShown) {
+          cell('why').textContent = 'La función ya devolvió None en el paso anterior.';
+          skippedShown = true;
+        }
+      }
+    };
+
+    const render = (values: Triple) => {
+      const trace = traceRoot(values.a, values.b, values.c);
+      const kind = outcomeKind(trace.result);
+      renderSteps(trace);
+      out('result').textContent = trace.result.kind === 'some' ? formatFloat(trace.result.value) : 'None';
+      out('result').dataset.kind = kind;
+      out('plain').textContent = PLAIN_TEXT[kind];
+      const check = checkRequires(values.a, values.b, values.c);
+      for (const item of root.querySelectorAll<HTMLElement>('[data-check]')) {
+        const ok = check[item.dataset.check as 'moderateA' | 'moderateB' | 'moderateC' | 'nonzeroA'];
+        item.dataset.ok = ok ? 'yes' : 'no';
+        item.querySelector('[data-out="state"]')!.textContent = ok ? ': se cumple' : ': no se cumple';
+      }
+      out('rattle').textContent = rattleText(values.a, values.b, values.c, trace);
+      out('summary').textContent = verdictSummary(values.a, values.b, values.c, trace);
+      out('rattle').dataset.ok = check.holds ? 'yes' : 'no';
+      for (const preset of presets) {
+        const same = NAMES.every((name) => Number(preset.dataset[name]) === values[name]);
+        preset.setAttribute('aria-pressed', String(same));
+      }
+    };
+
+    const read = (): Triple | null => {
+      const parsed = inputs.map((input) => parseFloatInput(input.value));
+      const failure = parsed.find((p) => !p.ok);
+      inputs.forEach((input, i) => input.setAttribute('aria-invalid', String(!parsed[i].ok)));
+      error.hidden = !failure;
+      error.textContent = failure && !failure.ok ? `${INPUT_ERROR[failure.reason]} Lo de abajo es del último caso válido.` : '';
+      // Mientras haya un número mal escrito, las cuentas de abajo son de otro caso: se atenúan.
+      cols.classList.toggle('is-stale', Boolean(failure));
+      if (failure) {
+        // Lo escrito ya no es ninguno de los casos de los botones.
+        for (const preset of presets) preset.setAttribute('aria-pressed', 'false');
+        return null;
+      }
+      const [a, b, c] = parsed.map((p) => (p.ok ? p.value : NaN));
+      return { a, b, c };
+    };
+
+    const remember = (values: Triple) => {
+      const url = new URL(location.href);
+      for (const name of NAMES) url.searchParams.set(name, formatFloat(values[name]));
+      history.replaceState(null, '', url);
+      copy.textContent = COPY_LABEL;
+    };
+
+    const set = (values: Triple, texts?: readonly string[]) => {
+      inputs.forEach((input, i) => (input.value = texts?.[i] ?? formatFloat(values[NAMES[i]])));
+      read();
+      render(values);
+    };
+
+    root.querySelector('form')!.addEventListener('submit', (event) => event.preventDefault());
+    for (const input of inputs) {
+      input.addEventListener('input', () => {
+        const values = read();
+        if (!values) return;
+        render(values);
+        remember(values);
+      });
+    }
+    for (const preset of presets) {
+      preset.addEventListener('click', () => {
+        const texts = NAMES.map((name) => preset.dataset[name]!);
+        const [a, b, c] = texts.map(Number);
+        set({ a, b, c }, texts);
+        remember({ a, b, c });
+      });
+    }
+    document.addEventListener('rattle:case', (event) => {
+      const values = (event as CustomEvent<Triple>).detail;
+      set(values);
+      remember(values);
+      const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      root.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
+      root.focus({ preventScroll: true });
+    });
+
+    if (navigator.clipboard) {
+      copy.hidden = false;
+      copy.addEventListener('click', () => {
+        navigator.clipboard.writeText(location.href).then(
+          () => (copy.textContent = 'Link copiado'),
+          () => (copy.textContent = 'No se pudo copiar: usá la barra de direcciones'),
+        );
+      });
+    }
+
+    set(fromQuery() ?? DEFAULT);
+  }
+</script>
+
+<style>
+  .run { display: flex; flex-direction: column; gap: 20px; scroll-margin-top: 16px; }
+  .run:focus { outline: none; }
+  .head { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; }
+  .inputs { display: flex; flex-wrap: wrap; gap: 12px; }
+  .field { flex: 1 1 150px; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 0 14px; min-height: 52px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--panel); font: 600 18px var(--mono); color: var(--proof); }
+  .field:focus-within { border-color: var(--proof); }
+  .field input { flex: 1; width: 100%; min-width: 0; border: 0; background: none; color: var(--fg); font: 16px var(--mono); outline: none; }
+  .field:has(input[aria-invalid='true']) { border-color: var(--fail); }
+  .error { margin: -8px 0 0; color: var(--fail); font-size: 15px; }
+  .presets { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  .cols { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 24px; align-items: start; transition: opacity var(--fast); }
+  .cols.is-stale { opacity: 0.4; }
+  @media (prefers-reduced-motion: reduce) { .cols { transition: none; } }
+  .steps { list-style: none; counter-reset: step; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .step { counter-increment: step; display: grid; grid-template-columns: 22px minmax(0, 1.1fr) minmax(0, 1.2fr) minmax(0, 1fr); gap: 2px 12px; align-items: baseline; padding: 10px 14px; border-radius: 10px; border-left: 3px solid var(--line-strong); background: var(--raised); font: 13px var(--mono); }
+  .step::before { content: counter(step); color: var(--muted); }
+  .expr { color: var(--code); overflow-wrap: anywhere; }
+  .ops { color: var(--muted); overflow-wrap: anywhere; }
+  .val { font-weight: 600; color: var(--fg); overflow-wrap: anywhere; }
+  .why { grid-column: 2 / -1; font: 14px var(--body); color: var(--fg-soft); }
+  .why:empty { display: none; }
+  .step[data-kind='test'] { border-left-color: var(--fg); }
+  .step[data-kind='test'] .val { font-weight: 400; }
+  .step[data-kind='infinite'] { border-left-color: var(--fail); }
+  .step[data-kind='infinite'] .val { color: var(--fail); }
+  .step[data-kind='nan'] { border-left-color: var(--fail); background: rgb(255 91 31 / 0.14); }
+  .step[data-kind='nan'] .val { color: var(--fail); }
+  .step[data-kind='skipped'] > :not(.why) { color: var(--muted); }
+
+  .verdict { display: grid; gap: 12px; position: sticky; top: 16px; }
+  .box { padding: 20px; border-radius: 16px; background: var(--raised); }
+  .box p { margin: 0; }
+  .k { font: 13px var(--mono); text-transform: uppercase; letter-spacing: 0.02em; color: var(--muted); }
+  .big { margin-top: 6px !important; font: 800 clamp(26px, 5vw, 40px)/1.1 var(--display); overflow-wrap: anywhere; }
+  .big[data-kind='nan'], .big[data-kind='infinite'] { color: var(--fail); }
+  .say { margin-top: 10px !important; font-size: 15px; color: var(--fg-soft); }
+  .say[data-ok='yes'] { color: var(--fg); }
+  .checks { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; font-size: 15px; }
+  .checks li { display: flex; align-items: center; gap: 10px; }
+  .tick { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 700 13px var(--mono); }
+  [data-ok='yes'] > .tick { background: var(--proof); color: var(--bg); }
+  [data-ok='yes'] > .tick::before { content: '✓'; }
+  [data-ok='no'] > .tick { background: var(--fail); color: var(--bg); }
+  [data-ok='no'] > .tick::before { content: '✗'; }
+  .checks [data-ok='no'] { color: var(--fail); }
+
+  @media (max-width: 900px) {
+    .cols { grid-template-columns: minmax(0, 1fr); }
+    .verdict { position: static; }
+  }
+  @media (max-width: 560px) {
+    .step { grid-template-columns: 18px minmax(0, 1fr); }
+    .step > :not(.expr) { grid-column: 2; }
+  }
+</style>

@@ -1,0 +1,301 @@
+---
+// El camino de un programa de Rattle, del código fuente a la máquina, con lo que está
+// demostrado y lo que se confía en cada tramo. Cada afirmación lleva su fuente.
+import Rich from './Rich.astro';
+import { rattleSource } from '../lib/sources';
+
+type Status = 'yours' | 'trusted' | 'proved';
+interface Part {
+  id: string;
+  shape: 'node' | 'link' | 'side';
+  title: string;
+  sub: string;
+  status: Status;
+  heading: string;
+  text: string[];
+  sources: { label: string; href: string }[];
+}
+
+const readme = (line: number) => rattleSource('README.md', line);
+const rattle = (line: number) => rattleSource('rattle/README.md', line);
+const guide = (from: number, to?: number) => rattleSource('rattle/docs/GUIDE.md', from, to);
+const threat = (from: number, to?: number) => rattleSource('rattle/docs/THREAT_MODEL.md', from, to);
+const refinement = (line: number) => rattleSource('rattle/compiler/backend/refinement/README.md', line);
+const programs = (line: number) => rattleSource('rattle/tests/programs/README.md', line);
+
+const STATUS: Record<Status, { label: string; tag: string }> = {
+  yours: { label: 'Lo leés vos', tag: 'yours' },
+  trusted: { label: 'Se confía', tag: 'trusted' },
+  proved: { label: 'Demostrado', tag: 'proved' },
+};
+
+const parts: Part[] = [
+  {
+    id: 'source',
+    shape: 'node',
+    title: 'Tu código',
+    sub: 'archivos .rt con contratos',
+    status: 'yours',
+    heading: 'Tu código y sus contratos',
+    text: [
+      'Código parecido a Rust. La diferencia principal: Rattle pide una demostración donde los tipos no alcanzan para mostrar que el código es seguro. Con esa misma maquinaria, una función puede llevar un contrato: qué exige y qué garantiza. Al lado van las definiciones que usan los contratos y las demostraciones.',
+      'Que el contrato diga lo que vos querías no lo chequea nadie. Un contrato puede decir menos de lo que parece, sin ningún aviso. Por eso los contratos y las especificaciones se leen.',
+    ],
+    sources: [
+      { label: 'guía: la diferencia con Rust', href: guide(3, 5) },
+      { label: 'guía: el crate', href: guide(9, 17) },
+      { label: 'hay que revisar los contratos', href: threat(5) },
+      { label: 'contratos engañosos', href: threat(56) },
+    ],
+  },
+  {
+    id: 'frontend',
+    shape: 'link',
+    title: 'front end',
+    sub: 'traduce el código a MIR',
+    status: 'trusted',
+    heading: 'El front end: de tu código a MIR',
+    text: [
+      'Es la parte del compilador que lee tu código y lo pasa a MIR. No está demostrado que traduzca bien: el lenguaje que escribís todavía no tiene un significado definido formalmente, así que no hay contra qué demostrarlo.',
+      'Las demostraciones hablan del MIR. Un error al traducir, o al leer un contrato, haría que se verifique otro programa u otra afirmación.',
+    ],
+    sources: [
+      { label: 'README', href: readme(38) },
+      { label: 'modelo de amenazas', href: threat(22) },
+      { label: 'rattle/README', href: rattle(10) },
+    ],
+  },
+  {
+    id: 'mir',
+    shape: 'node',
+    title: 'MIR',
+    sub: 'acá se demuestran los contratos',
+    status: 'proved',
+    heading: 'MIR: donde se demuestra',
+    text: [
+      'MIR es la representación intermedia del compilador: tu programa en la forma que el compilador usa por dentro. Esa forma sí tiene un significado definido formalmente.',
+      'El compilador convierte cada función, con sus contratos, en obligaciones de demostración sobre su MIR. Las de rutina las resuelve con lo que sabe el {{borrow-checker|borrow checker}}. El resto queda para una táctica o para una demostración escrita a mano.',
+      'El punto de partida no se demuestra: en el significado del MIR, las definiciones de la lógica y los enunciados de los teoremas se confía. También en los contratos de la biblioteca estándar, que son los que descartan los errores de memoria del heap.',
+    ],
+    sources: [
+      { label: 'README', href: readme(38) },
+      { label: 'rattle/README', href: rattle(7) },
+      { label: 'las definiciones se confían', href: threat(23) },
+    ],
+  },
+  {
+    id: 'antt',
+    shape: 'side',
+    title: 'AnTT',
+    sub: 'chequea cada demostración',
+    status: 'trusted',
+    heading: 'AnTT: el que chequea las demostraciones',
+    text: [
+      'AnTT es un asistente de demostración, parecido a Agda o a Lean. Recibe cada demostración y dice si es válida. El build falla salvo que todas pasen. Las excepciones se declaran: módulos que el archivo de Bazel lista como no demostrados, o un build que saltea las demostraciones, del que Rattle no garantiza nada.',
+      'Al borrow checker y al generador de demostraciones no hace falta creerles, porque AnTT chequea lo que producen. A AnTT sí: su núcleo es nuevo y ninguna persona lo leyó línea por línea.',
+    ],
+    sources: [
+      { label: 'guía: qué es AnTT', href: guide(5) },
+      { label: 'el build verifica', href: guide(30, 33) },
+      { label: 'se confía en AnTT', href: threat(21) },
+      { label: 'en quién no', href: threat(29) },
+    ],
+  },
+  {
+    id: 'backend',
+    shape: 'link',
+    title: 'backend',
+    sub: 'genera el ejecutable',
+    status: 'proved',
+    heading: 'El backend: de MIR al ejecutable',
+    text: [
+      'Este es el tramo demostrado: cada backend tiene que demostrar que conserva el significado del programa. El teorema dice que cada corrida justa del ejecutable (una en la que ningún hilo se queda sin correr) se corresponde con una corrida justa de su MIR, salvo que maten al proceso.',
+      'Vale para programas verificados y sin código foráneo. Igual hay cosas que se confían: el enunciado de ese teorema, el programa que llama a AnTT y escribe el archivo ejecutable, y el ejecutable del compilador que corrés en tu máquina, que no está verificado (lo demostrado es el código fuente del backend).',
+    ],
+    sources: [
+      { label: 'README', href: readme(38) },
+      { label: 'el teorema', href: refinement(7) },
+      { label: 'a qué programas se aplica', href: refinement(9) },
+      { label: 'qué es una corrida justa', href: programs(5) },
+      { label: 'el enunciado se confía', href: refinement(38) },
+      { label: 'quién escribe el ejecutable', href: threat(25) },
+      { label: 'el ejecutable del compilador', href: threat(26) },
+    ],
+  },
+  {
+    id: 'exe',
+    shape: 'node',
+    title: 'Ejecutable',
+    sub: 'x86-64, Linux',
+    status: 'proved',
+    heading: 'El ejecutable',
+    text: [
+      'El build entrega un ejecutable solo si AnTT demuestra que el MIR del programa cumple el contrato de main. El teorema del backend dice entonces que el ejecutable también lo cumple, sobre el modelo de x86-64 y Linux.',
+      'Por ahora Rattle solo genera ejecutables para x86-64 y Linux.',
+    ],
+    sources: [
+      { label: 'README de los programas', href: programs(5) },
+      { label: 'limitaciones', href: rattle(25) },
+    ],
+  },
+  {
+    id: 'model',
+    shape: 'link',
+    title: 'modelo de la máquina',
+    sub: 'x86 y Linux, descriptos en matemática',
+    status: 'trusted',
+    heading: 'El modelo de x86 y Linux',
+    text: [
+      'Las demostraciones no hablan de tu procesador: hablan de una descripción matemática de x86 y de Linux. Tiene dos versiones: se testea la de Lean, muchas veces sobre un procesador emulado, y las demostraciones usan la de AnTT. Se supone, sin demostrarlo, que son equivalentes. Tampoco está demostrado que coincida con los sistemas reales, y se sabe que no cubre algunas ejecuciones raras: de esas, los teoremas no dicen nada.',
+      'También supone cosas que nadie chequea mientras el programa corre. Por ejemplo, que no hay un debugger enganchado y que ningún otro proceso le modifica la memoria.',
+    ],
+    sources: [
+      { label: 'se confía en el modelo', href: threat(24) },
+      { label: 'las dos versiones', href: refinement(21) },
+      { label: 'lo que supone de la máquina', href: threat(33, 41) },
+    ],
+  },
+  {
+    id: 'machine',
+    shape: 'node',
+    title: 'Tu máquina',
+    sub: 'el procesador y el Linux de verdad',
+    status: 'trusted',
+    heading: 'Lo que llega a tu máquina',
+    text: [
+      'Si todo lo confiado es correcto, cada corrida de un ejecutable verificado no tiene {{comportamiento-indefinido|comportamiento indefinido}} y cumple el contrato de main.',
+      'Igual puede abortar por quedarse sin stack o sin heap. Y no hay ninguna promesa sobre tiempo, uso de memoria ni canales laterales.',
+    ],
+    sources: [
+      { label: 'qué garantiza un build verificado', href: threat(9, 12) },
+      { label: 'puede abortar', href: threat(15) },
+      { label: 'lo que no promete', href: threat(17) },
+    ],
+  },
+];
+const first = 'mir';
+---
+<div class="widget pipe">
+  <p class="widget-label">Del código a tu máquina: tocá cada parte</p>
+  <ol class="chain" role="list">
+    {parts.map((part) => (
+      <li class:list={[part.shape, part.status, `at-${part.id}`]}>
+        <button type="button" data-part={part.id} aria-pressed={String(part.id === first)}>
+          {part.shape === 'link' && <span class="arrow" aria-hidden="true"></span>}
+          <span class="words">
+            <b>{part.title}</b>
+            <span class="sub">{part.sub}</span>
+            {part.shape !== 'node' && <span class:list={['tag', STATUS[part.status].tag]}>{STATUS[part.status].label}</span>}
+          </span>
+        </button>
+      </li>
+    ))}
+  </ol>
+
+  <div class="panels" aria-live="polite">
+    {parts.map((part, i) => (
+      <article class="panel" data-panel={part.id} hidden={part.id !== first}>
+        <p class="k">{i + 1} de {parts.length}</p>
+        <div class="top">
+          <h3>{part.heading}</h3>
+          <span class:list={['tag', STATUS[part.status].tag]}>{STATUS[part.status].label}</span>
+        </div>
+        {part.text.map((paragraph) => <p><Rich text={paragraph} /></p>)}
+        <p class="refs">
+          {part.sources.map((s, n) => <Fragment>{n > 0 && ' · '}<a href={s.href}>{s.label}</a></Fragment>)}
+        </p>
+      </article>
+    ))}
+    <div class="walk">
+      <button type="button" class="btn quiet" data-walk="-1">← Anterior</button>
+      <button type="button" class="btn" data-walk="1">Siguiente →</button>
+    </div>
+  </div>
+
+  <ul class="legend" role="list" aria-label="Cómo leer el diagrama">
+    <li><span class="swatch proved" aria-hidden="true"></span>Flecha llena: tramo demostrado</li>
+    <li><span class="swatch trusted" aria-hidden="true"></span>Flecha punteada: tramo en el que se confía</li>
+  </ul>
+</div>
+
+<script>
+  for (const widget of document.querySelectorAll<HTMLElement>('.pipe')) {
+    const buttons = [...widget.querySelectorAll<HTMLButtonElement>('[data-part]')];
+    const panels = [...widget.querySelectorAll<HTMLElement>('.panel')];
+    let active = buttons.findIndex((button) => button.getAttribute('aria-pressed') === 'true');
+
+    const activate = (index: number) => {
+      active = (index + buttons.length) % buttons.length;
+      buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === active)));
+      for (const panel of panels) panel.hidden = panel.dataset.panel !== buttons[active].dataset.part;
+    };
+
+    buttons.forEach((button, i) => button.addEventListener('click', () => activate(i)));
+    for (const button of widget.querySelectorAll<HTMLButtonElement>('[data-walk]')) {
+      button.addEventListener('click', () => activate(active + Number(button.dataset.walk)));
+    }
+  }
+</script>
+
+<style>
+  .pipe { display: flex; flex-direction: column; gap: 24px; }
+  .chain { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1.15fr) minmax(0, 1fr)) minmax(0, 1.15fr); gap: 0 6px; align-items: stretch; }
+  .chain li { min-width: 0; display: flex; }
+  /* AnTT cuelga del MIR: va en la segunda fila, debajo de su columna. */
+  .at-antt { grid-row: 2; grid-column: 2 / span 3; justify-content: center; position: relative; padding-top: 22px; }
+  .at-antt::before { content: ''; position: absolute; top: 0; left: 50%; height: 22px; border-left: 3px solid var(--proof); }
+  .at-backend { grid-row: 1; grid-column: 4; }
+  .at-exe { grid-row: 1; grid-column: 5; }
+  .at-model { grid-row: 1; grid-column: 6; }
+  .at-machine { grid-row: 1; grid-column: 7; }
+
+  .chain button { width: 100%; min-height: 96px; padding: 14px; border-radius: 14px; background: transparent; color: var(--fg); font: inherit; text-align: left; cursor: pointer; transition: background-color var(--fast), border-color var(--fast); }
+  .chain button:focus-visible { outline: 3px solid var(--proof); outline-offset: 3px; }
+  .words { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+  .words b { font: 600 17px var(--body); overflow-wrap: anywhere; }
+  .sub { font-size: 13px; line-height: 1.35; color: var(--muted); }
+
+  .node button { border: 1px solid var(--line-strong); background: var(--panel); }
+  .node.proved button { border-color: var(--proof); }
+  .node.at-mir b, .node.at-mir .sub { color: var(--proof); }
+  .side button { width: auto; min-height: 0; min-width: 220px; border: 1px dashed var(--fg-soft); background: var(--panel); }
+  .link button { border: 1px solid transparent; display: flex; flex-direction: column; gap: 8px; justify-content: flex-start; padding: 28px 6px 10px; }
+  .link .words b { font: 500 14px var(--mono); }
+  .chain button:hover { background: var(--hover); }
+  .chain button[aria-pressed='true'] { background: var(--raised); border-color: var(--fg); border-style: solid; box-shadow: 0 0 0 1px var(--fg); }
+
+  /* La flecha: llena si el tramo está demostrado, punteada si se confía. */
+  .arrow { position: relative; display: block; height: 3px; margin-right: 10px; }
+  .proved .arrow { color: var(--proof); background: currentColor; }
+  .trusted .arrow { color: var(--fg-soft); background: repeating-linear-gradient(90deg, currentColor 0 7px, transparent 7px 13px); }
+  .arrow::after { content: ''; position: absolute; right: -10px; top: 50%; translate: 0 -50%; border: 7px solid transparent; border-left-color: currentColor; border-right-width: 0; }
+
+  .panels { display: flex; flex-direction: column; gap: 12px; }
+  .panel { padding: 20px 24px; border-radius: 16px; background: var(--raised); display: flex; flex-direction: column; gap: 10px; max-width: 860px; }
+  .panel p { margin: 0; color: var(--fg-soft); }
+  .panel .k { font: 13px var(--mono); color: var(--muted); }
+  .top { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+  h3 { margin: 0; font: 600 20px var(--body); color: var(--fg); }
+  .refs { font: 13px var(--mono) !important; }
+  .walk { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  .legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 14px; color: var(--muted); }
+  .legend li { display: flex; align-items: center; gap: 10px; }
+  .swatch { width: 34px; height: 3px; }
+  .swatch.proved { background: var(--proof); }
+  .swatch.trusted { background: repeating-linear-gradient(90deg, var(--fg-soft) 0 7px, transparent 7px 13px); }
+
+  @media (max-width: 900px) {
+    .chain { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+    .chain li { grid-row: auto; grid-column: auto; }
+    .chain button { min-height: 56px; }
+    .at-antt { padding: 0 0 0 28px; justify-content: flex-start; }
+    .at-antt::before { top: 50%; left: 0; width: 22px; height: 0; border-left: 0; border-top: 3px solid var(--proof); }
+    .side button { width: 100%; min-width: 0; }
+    .link button { flex-direction: row; align-items: center; gap: 16px; padding: 6px 14px 6px 22px; }
+    .arrow { flex: none; width: 3px; height: 40px; margin: 0 0 10px; }
+    .trusted .arrow { background: repeating-linear-gradient(180deg, currentColor 0 7px, transparent 7px 13px); }
+    .arrow::after { right: auto; left: 50%; top: auto; bottom: -10px; translate: -50% 0; border: 7px solid transparent; border-top-color: currentColor; border-bottom-width: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) { .chain button { transition: none; } }
+</style>

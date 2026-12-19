@@ -1,10 +1,13 @@
 ---
 import CodePanel from '../components/CodePanel.astro';
 import SectionHead from '../components/SectionHead.astro';
+import Term from '../components/Term.astro';
+import ZlibLab from '../components/ZlibLab.astro';
 import { rattleSource, snippetSource } from '../lib/sources';
 import decode from '../../snippets/rattle/zlib-decode.rt?raw';
 import compress from '../../snippets/rattle/zlib-compress.rt?raw';
 import roundTrip from '../../snippets/rattle/zlib-round-trip.rt?raw';
+import storedSize from '../../snippets/rattle/zlib-stored-size.rt?raw';
 
 const readme = (line: number) => rattleSource('rattle/examples/zlib/README.md', line);
 const repo = 'https://github.com/MrPackard/Rattle-visual/blob/main';
@@ -12,15 +15,16 @@ const repo = 'https://github.com/MrPackard/Rattle-visual/blob/main';
 <section id="zlib" class="wrap section">
   <SectionHead kicker="02 / ZLIB">Una especificación, tres implementaciones, un teorema</SectionHead>
   <p class="lead">
-    El repo de Rattle trae un compresor y descompresor zlib demostrado hasta el ejecutable x86. La especificación no es
-    un documento: es un decodificador simple, y las tres implementaciones demuestran el mismo contrato contra él.
+    El repo de Rattle trae un compresor y descompresor <Term id="zlib">zlib</Term> demostrado hasta el ejecutable x86.
+    La especificación no es un documento: es un decodificador simple, y las tres implementaciones demuestran el mismo
+    contrato contra él.
   </p>
 
   <div class="flow">
     <a class="card spec" href={readme(12)}>
       <span class="k">ESPECIFICACIÓN</span>
       <b>Decodificador de referencia</b>
-      <span>Unas 500 líneas que siguen los RFC 1950 y 1951, y a zlib donde zlib se aparta de ellos.</span>
+      <span>Unas 500 líneas de Rattle común que siguen los RFC del formato.</span>
     </a>
     <span class="arrow" aria-hidden="true">→</span>
     <a class="impls" href={readme(3)}>
@@ -31,27 +35,51 @@ const repo = 'https://github.com/MrPackard/Rattle-visual/blob/main';
     <span class="arrow" aria-hidden="true">→</span>
     <a class="card theorem" href={readme(49)}>
       <span class="k">MISMO TEOREMA</span>
-      <b>La referencia decodifica lo que escribe compress, y decompress coincide con la referencia</b>
+      <b>compress escribe un flujo que la referencia decodifica a la entrada. decompress escribe lo que da la referencia, si entra en el buffer.</b>
     </a>
   </div>
 
   <h3 class="h3">1. La especificación es código común</h3>
   <p class="prose">
-    <code>decode</code> es Rattle normal. Su contrato dice que devuelve lo mismo que <code>twin.decode</code>, su copia
-    en AnTT, que es lo que usan los demás contratos (<a href={readme(12)}>README de zlib</a>).
+    <code>decode</code> es Rattle normal. Su contrato dice que devuelve lo mismo que <code>twin.decode</code>, su
+    <Term id="twin">copia en AnTT</Term>, que es lo que usan los demás contratos
+    (<a href={readme(12)}>README de zlib</a>).
   </p>
   <CodePanel label="Rattle · decodificador de referencia" tone="proof" code={decode} highlight={['ensures']} />
   <p class="source"><a href={snippetSource('zlib-decode')}>Fuente: examples/zlib/format/src/zlib.rt</a></p>
 
   <h3 class="h3">2. El contrato del compresor</h3>
   <p class="prose">
-    La cláusula <code>decodes</code> promete que, sea cual sea la entrada y siempre que el buffer alcance para el peor
-    caso (el <code>requires</code>), lo que <code>compress</code> escribe vuelve a ser esa entrada al pasarlo por el
-    decodificador de referencia. Incluso la versión con ensamblador AVX-512 está
-    demostrada contra esta especificación (<a href={readme(145)}>README</a>).
+    La cláusula <code>decodes</code> promete que, sea cual sea la entrada y siempre que el
+    <Term id="buffer">buffer</Term> alcance para el peor caso (el <code>requires</code>), lo que
+    <code>compress</code> escribe vuelve a ser esa entrada al pasarlo por el decodificador de referencia. Incluso la
+    versión con <Term id="ensamblador">ensamblador</Term> AVX-512 está demostrada contra esta especificación
+    (<a href={readme(145)}>README</a>).
   </p>
   <CodePanel label="Rattle · compress" tone="proof" code={compress} highlight={['ensures decodes']} />
   <p class="source"><a href={snippetSource('zlib-compress')}>Fuente: examples/zlib/zip/src/lib.rt</a></p>
+
+  <h3 class="h3">Probalo: tus bytes contra la especificación</h3>
+  <p class="lead-in">
+    Un flujo zlib tiene tres partes: dos bytes de encabezado, el cuerpo comprimido y cuatro bytes de
+    <Term id="checksum">checksum</Term>. El decodificador de referencia las revisa en ese orden. Armá un flujo con tu
+    texto, rompele un byte y mirá en qué paso se frena. Lo corre tu navegador con una copia a mano en TypeScript de ese
+    decodificador, no con el código de Rattle.
+  </p>
+  <ZlibLab />
+  <div class="prose after-lab">
+    <p>
+      Probá "Solo guardar". Ese flujo no comprime nada y cumple las tres cláusulas igual: el contrato no pide comprimir
+      bien. Pide que lo escrito, al decodificarlo, dé la entrada, que no pase de cierto tamaño y que empiece con el byte
+      <code>0x78</code>. El README lo dice de las
+      heurísticas del compresor: una mala puede producir un flujo más grande, pero nunca uno incorrecto
+      (<a href={readme(166)}>README</a>). El <code>compress</code> de Rattle también tiene un nivel que solo guarda, el 0
+      (<a href={rattleSource('rattle/examples/zlib/zip/src/lib.rt', 26)}>código</a>).
+    </p>
+    <p>El "máximo del contrato" es esta función, que calcula cuánto ocupa un flujo que solo guarda:</p>
+  </div>
+  <CodePanel label="Rattle · stored_size" code={storedSize} size="sm" />
+  <p class="source"><a href={snippetSource('zlib-stored-size')}>Fuente: examples/zlib/format/src/zlib.rt</a></p>
 
   <h3 class="h3">3. La ida y vuelta sale de los contratos</h3>
   <p class="prose">
@@ -85,8 +113,11 @@ const repo = 'https://github.com/MrPackard/Rattle-visual/blob/main';
   </div>
   <p class="prose">
     Mil casos que pasan son una buena señal, no una garantía: no dicen nada de la entrada mil uno. El contrato cubre
-    todas, siempre que el decodificador de referencia diga lo que creés que dice. Eso no se puede demostrar: el repo lo
-    testea contra la zlib real (<a href={readme(282)}>README</a>).
+    todas, con dos salvedades. Una: las funciones pueden abortar si se quedan sin memoria, y es la única forma en que
+    pueden fallar (<a href={readme(49)}>README</a>). La otra: vale siempre que el decodificador de referencia diga lo
+    que creés que dice. Eso no se puede demostrar: el repo lo testea contra la zlib real, a la que sigue donde zlib se
+    aparta de los RFC, salvo que rechaza los diccionarios previos y los bytes de más después del flujo
+    (<a href={readme(282)}>README</a>).
   </p>
 </section>
 <style>
@@ -113,5 +144,7 @@ const repo = 'https://github.com/MrPackard/Rattle-visual/blob/main';
   .cmp.all { background: var(--proof); border-color: var(--proof); color: var(--bg); }
   .cmp.all .k, .cmp.all span:last-child { color: var(--bg); }
   :global(#zlib .prose) { margin-top: 0; }
+  .after-lab { margin: 32px 0 16px !important; }
+  .after-lab p:last-child { margin-bottom: 0; }
   @media (max-width: 760px) { .arrow { transform: rotate(90deg); margin: 0 auto; } }
 </style>
