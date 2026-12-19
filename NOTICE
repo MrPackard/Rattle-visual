@@ -1,0 +1,9 @@
+rattle-visual
+Copyright 2026 MrPackard
+
+Este proyecto incluye fragmentos copiados sin cambios de Rattle
+(https://github.com/anthropics/rattle), Copyright 2026 Anthropic PBC,
+bajo la Apache License 2.0. Cada fragmento indica su archivo y líneas de origen
+en snippets/manifest.json, en el commit que figura allí.
+
+Este proyecto es independiente y no tiene relación con Anthropic.

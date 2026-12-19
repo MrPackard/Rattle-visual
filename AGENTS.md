@@ -1,0 +1,12 @@
+# Reglas para agentes que escriben en este repo
+
+Rattle salió el 18/12/2026 y ningún modelo lo conoce de memoria. Todo lo que diga la página sobre Rattle tiene que salir del repo oficial.
+
+- **Fuente única:** https://github.com/anthropics/rattle en el commit de `snippets/manifest.json`. Docs útiles: `README.md`, `rattle/docs/GUIDE.md`, `rattle/docs/THREAT_MODEL.md`, `rattle/examples/zlib/README.md`, `rattle/tests/programs/README.md`, `rattle/tests/programs/variants.sh`.
+- **Nunca inventes sintaxis de Rattle.** Todo fragmento va en `snippets/rattle/`, registrado en `snippets/manifest.json` con archivo y líneas, y copiado sin cambios. `npm run check:snippets` tiene que pasar.
+- **Cada afirmación técnica lleva fuente:** un link al archivo y las líneas del repo en el commit fijado. Si no encontrás la fuente, no lo escribas.
+- **"No compila" solo con evidencia:** un caso en `variants.sh` (`fails ...`) o una salida real del compilador guardada en `docs/outputs/`.
+- **Rust y TypeScript se ejecutan:** cada ejemplo comparativo tiene un test que corre en CI y muestra lo que la página dice que pasa.
+- **Comparar ideas, no código línea a línea.** Mostrar dónde aparece el error en cada lenguaje: en ejecución, en un test, o antes de compilar.
+- **Tono:** español rioplatense, claro, sin vender la verificación como magia. Incluir siempre lo que no garantiza.
+- **Alcance:** una página y tres ejemplos. Ideas nuevas van a `docs/IDEAS.md`, no a la página.

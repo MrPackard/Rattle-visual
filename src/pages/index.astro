@@ -1,0 +1,34 @@
+---
+import { Code } from 'astro:components';
+import Base from '../layouts/Base.astro';
+import quadraticRoot from '../../snippets/rattle/quadratic-root.rt?raw';
+import manifest from '../../snippets/manifest.json';
+
+const source = (path: string, from: number, to: number) =>
+  `https://github.com/${manifest.repo}/blob/${manifest.commit}/${path}#L${from}-L${to}`;
+const quadratic = manifest.snippets.find((s) => s.id === 'quadratic-root')!;
+---
+<Base
+  title="Rattle, explicado"
+  description="Qué agrega un contrato demostrado frente a un test, con ejemplos en Rattle, Rust y TypeScript."
+>
+  <h1>Rattle, explicado</h1>
+  <p class="lead">
+    Un test prueba algunos casos. Un contrato demostrado cubre todos. Esta página muestra qué significa eso
+    con tres ejemplos, comparados con Rust y TypeScript.
+  </p>
+
+  <h2>Los niveles de garantía</h2>
+  <p class="pending">En construcción.</p>
+
+  <h2>1. Dividir sin miedo: la raíz cuadrática</h2>
+  <p class="pending">En construcción. Este es el fragmento de Rattle que va a explicar la sección:</p>
+  <Code code={quadraticRoot} lang="rust" theme="github-dark" />
+  <p><a href={source(quadratic.source, quadratic.lines[0], quadratic.lines[1])}>Ver en el repo oficial</a></p>
+
+  <h2>2. zlib: una especificación, todas las entradas</h2>
+  <p class="pending">En construcción.</p>
+
+  <h2>3. Lo que "demostrado" no garantiza</h2>
+  <p class="pending">En construcción.</p>
+</Base>

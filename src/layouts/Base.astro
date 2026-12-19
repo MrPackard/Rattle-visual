@@ -1,0 +1,28 @@
+---
+import '../styles/global.css';
+interface Props { title: string; description: string }
+const { title, description } = Astro.props;
+---
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+  </head>
+  <body>
+    <main>
+      <slot />
+    </main>
+    <footer>
+      <p>
+        Proyecto independiente, sin relación con Anthropic. Rattle es una vista previa de investigación:
+        no está auditado ni pensado para producción. Los fragmentos de Rattle se copian sin cambios de
+        <a href="https://github.com/anthropics/rattle">anthropics/rattle</a> (Apache 2.0); ver NOTICE.
+      </p>
+    </footer>
+  </body>
+</html>
