@@ -19,7 +19,8 @@ const specs = rattleSource('rattle/tests/programs/quadratic/roots/specs/Lib.antt
   <SectionHead kicker="01 / LA RAÍZ CUADRÁTICA">Dividir sin red</SectionHead>
   <p class="lead">
     La misma fórmula en tres lenguajes. Con <code>a = 0</code> o números enormes, TypeScript y Rust devuelven
-    <span class="bad">NaN</span> sin avisar. Rattle no compila hasta que alguien demuestre que eso no pasa.
+    <span class="bad">NaN</span> o infinito sin avisar. En Rattle no hay ejecutable verificado hasta que alguien
+    demuestre que no sale NaN.
   </p>
 
   <div class="pair">
@@ -39,26 +40,39 @@ const specs = rattleSource('rattle/tests/programs/quadratic/roots/specs/Lib.antt
 
   <div class="prose">
     <p>
-      La fórmula de <code>a·x² + b·x + c</code> se rompe de tres maneras: <code>a</code> vale cero, el discriminante es
-      negativo, o los números son tan grandes que <code>b·b</code> llega a infinito, e infinito menos infinito es NaN.
-      En TypeScript y en Rust el código compila sin advertencias, y con floats nada falla con error: Rust solo entra en
-      pánico al dividir enteros. Los tests del repo lo muestran en los dos lenguajes. Un test por propiedades con
-      fast-check encuentra un caso, <code>[-4.49e307, 0, 0]</code>: uno, no todos, y porque el generador cayó cerca.
+      La fórmula de <code>a·x² + b·x + c</code> se rompe de varias maneras: <code>a</code> vale cero, el discriminante
+      es negativo, o los números son tan grandes que un producto llega a infinito, y entonces infinito menos infinito o
+      infinito por cero dan NaN. En TypeScript y en Rust el código compila sin advertencias. Con floats, Rust nunca entra
+      en pánico; con enteros sí, al dividir por cero siempre y por overflow en debug. Los tests del repo lo muestran en
+      los dos lenguajes.
     </p>
     <p>
-      En Rattle lo que cambia son las cláusulas entre la firma y el cuerpo. Nunca se ejecutan: son afirmaciones que el
-      compilador tiene que demostrar (<a href={guide(63)}>guía</a>).
+      Un test por propiedades con fast-check falla al quinto intento, porque prueba a propósito valores extremos, y lo
+      simplifica hasta <code>[-4.49423283715579e307, 0, 0]</code>: <code>4·a</code> se va a menos infinito, y eso por
+      cero da NaN. Encontró ese caso porque buscó en los bordes. Que un test por propiedades pase no prueba que no haya
+      otros.
+    </p>
+    <p>
+      En Rattle lo que cambia son las cláusulas entre la firma y el cuerpo. Nunca se ejecutan: son afirmaciones que
+      alguien tiene que demostrar y que AnTT, el verificador, chequea (<a href={guide(63)}>guía</a>). Para esta
+      función, la demostración está escrita a mano en el repo.
     </p>
     <ul>
-      <li><strong><code>#[total]</code>:</strong> no entra en pánico y siempre termina (<a href={guide(94)}>guía</a>).</li>
+      <li><strong><code>#[total]</code>:</strong> no entra en pánico y termina (<a href={guide(94)}>guía</a>).</li>
       <li>
         <strong><code>requires</code>:</strong> lo que garantiza quien llama. Que <code>a</code>, <code>b</code> y
         <code>c</code> no pasen de 2<sup>500</sup> y que <code>a</code> no sea cero. Nada lo chequea en ejecución
         (<a href={guide(91)}>guía</a>, <a href={specs}>definiciones</a>).
       </li>
       <li>
-        <strong><code>ensures</code>:</strong> el resultado es el de la fórmula redondeada a <code>f64</code>, y nunca
-        NaN. En Rattle cada operación entre floats obliga a probar que no da NaN (<a href={guide(209)}>guía</a>).
+        <strong><code>ensures</code>:</strong> el resultado es exactamente el de evaluar la fórmula en <code>f64</code>,
+        redondeando cada operación como IEEE 754, y nunca es NaN. No promete precisión frente a la raíz real. Además, en
+        Rattle cada operador aritmético y <code>sqrt</code> obligan a probar que no dan NaN, aunque la función no tenga
+        contrato (<a href={guide(209)}>guía</a>, <a href={rattleSource('rattle/docs/REFERENCE.md', 413)}>referencia</a>).
+      </li>
+      <li>
+        <strong>Lo que no promete:</strong> Rattle prohíbe NaN, no infinito. Con un <code>a</code> diminuto y un
+        <code>b</code> grande, <code>root</code> puede devolver infinito y el contrato se cumple igual.
       </li>
     </ul>
   </div>
@@ -76,7 +90,7 @@ const specs = rattleSource('rattle/tests/programs/quadratic/roots/specs/Lib.antt
       <li><strong>Sacar <code>&amp; (a != 0.0)</code> y su parte en la especificación:</strong> el build falla y pide demostrar <code>IsNonzero a</code> (<a href={variants(182, 184)}>variants.sh</a>).</li>
       <li><strong>Cambiar <code>discriminant &lt; 0.0</code> por <code>&lt; -1.0</code>:</strong> el build falla, porque se podría pedir la raíz de un negativo (<a href={variants(169, 171)}>variants.sh</a>).</li>
     </ul>
-    <p>En TypeScript o en Rust, un cambio equivalente compila sin aviso y sale a producción.</p>
+    <p>En TypeScript o en Rust, un cambio equivalente compila sin aviso y puede llegar a producción si ningún test lo cubre.</p>
   </div>
 
   <h3 class="h3">Cuándo te enterás del error</h3>
@@ -86,7 +100,7 @@ const specs = rattleSource('rattle/tests/programs/quadratic/roots/specs/Lib.antt
       { who: 'Rust', stage: 2, note: 'NaN en silencio', tone: 'bad' },
       { who: 'Test unitario', stage: 1, note: 'Si pensaste el caso', tone: 'plain' },
       { who: 'Test por propiedades', stage: 1, note: 'Si el azar cae ahí', tone: 'plain' },
-      { who: 'Rattle', stage: 0, note: 'Siempre, antes de que exista el binario', tone: 'ok' },
+      { who: 'Rattle', stage: 0, note: 'Lo que el contrato cubre, antes de que exista el binario', tone: 'ok' },
     ]}
   />
 </section>

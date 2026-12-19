@@ -4,7 +4,7 @@ Una página que explica [Rattle](https://github.com/anthropics/rattle), el lengu
 
 La idea central: un test prueba algunos casos, y un contrato demostrado cubre todos. La página lo muestra con tres ejemplos:
 
-1. **La raíz cuadrática:** Rattle no compila si no probás que no dividís por cero.
+1. **La raíz cuadrática:** no hay ejecutable verificado si no demostrás que ninguna operación con floats da NaN, y para eso hace falta `a ≠ 0`.
 2. **zlib:** una especificación chica y tres implementaciones que demuestran lo mismo.
 3. **Los límites:** lo que "demostrado" no garantiza.
 

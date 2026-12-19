@@ -46,7 +46,7 @@ En Windows:
    swap=16GB
    processors=<todos tus núcleos lógicos>
    ```
-   y reiniciar con `wsl --shutdown`.
+   y reiniciar con `wsl --shutdown`. Ojo: 28 GB quedan por debajo de los 32 GiB que pide el bootstrap; el swap puede compensar, pero ninguna fuente lo garantiza.
 3. Trabajar dentro del sistema de archivos de Linux (`~/`), no en `/mnt/c`, que es mucho más lento.
 4. Dentro de Ubuntu: instalar rustup, gcc y Bazelisk; clonar `anthropics/rattle`; en `rattle/`, correr `(cd ../antt && rustup target add x86_64-unknown-linux-musl)` y `./bootstrap.sh`.
 5. Primer objetivo: `bazel build //examples/exprc/cli` y `echo '1 2 add 7 mul neg' | bazel-bin/examples/exprc/cli/cli > program && chmod +x program && ./program`, que tiene que imprimir `-21`.

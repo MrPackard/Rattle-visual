@@ -28,7 +28,11 @@ describe('raíz cuadrática en TypeScript', () => {
   it('un test por propiedades encuentra un contraejemplo', async () => {
     const finite = fc.double({ noNaN: true, noDefaultInfinity: true });
     const nuncaNaN = fc.property(finite, finite, finite, (a, b, c) => !Number.isNaN(root(a, b, c)));
-    // Con esta semilla encuentra [-4.49e307, 0, 0]: 4·a se va a -∞, y -∞ · 0 es NaN.
-    await expect(fc.assert(nuncaNaN, { seed: 42 })).rejects.toThrow(/Counterexample/);
+    // Con esta semilla falla al quinto intento, en un valor extremo (fast-check los
+    // prueba a propósito), y lo simplifica hasta [-4.49423283715579e307, 0, 0]:
+    // 4·a se va a -∞, y -∞ · 0 es NaN.
+    await expect(fc.assert(nuncaNaN, { seed: 42 })).rejects.toThrow(
+      /failed after 5 tests[\s\S]*Counterexample: \[-4\.49423283715579e\+307,0,0\]/,
+    );
   });
 });

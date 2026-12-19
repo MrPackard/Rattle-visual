@@ -20,7 +20,7 @@ const repo = 'https://github.com/MrPackard/Rattle-visual/blob/main';
     <a class="card spec" href={readme(12)}>
       <span class="k">ESPECIFICACIÓN</span>
       <b>Decodificador de referencia</b>
-      <span>Unas 500 líneas que siguen los RFC 1950 y 1951. Lento y fácil de leer.</span>
+      <span>Unas 500 líneas que siguen los RFC 1950 y 1951, y a zlib donde zlib se aparta de ellos.</span>
     </a>
     <span class="arrow" aria-hidden="true">→</span>
     <a class="impls" href={readme(3)}>
@@ -31,7 +31,7 @@ const repo = 'https://github.com/MrPackard/Rattle-visual/blob/main';
     <span class="arrow" aria-hidden="true">→</span>
     <a class="card theorem" href={readme(49)}>
       <span class="k">MISMO TEOREMA</span>
-      <b>Comprimir y descomprimir devuelve lo original</b>
+      <b>La referencia decodifica lo que escribe compress, y decompress coincide con la referencia</b>
     </a>
   </div>
 
@@ -45,8 +45,9 @@ const repo = 'https://github.com/MrPackard/Rattle-visual/blob/main';
 
   <h3 class="h3">2. El contrato del compresor</h3>
   <p class="prose">
-    La cláusula <code>decodes</code> promete que, sea cual sea la entrada, lo que <code>compress</code> escribe vuelve a
-    ser esa entrada al pasarlo por el decodificador de referencia. Incluso la versión con ensamblador AVX-512 está
+    La cláusula <code>decodes</code> promete que, sea cual sea la entrada y siempre que el buffer alcance para el peor
+    caso (el <code>requires</code>), lo que <code>compress</code> escribe vuelve a ser esa entrada al pasarlo por el
+    decodificador de referencia. Incluso la versión con ensamblador AVX-512 está
     demostrada contra esta especificación (<a href={readme(145)}>README</a>).
   </p>
   <CodePanel label="Rattle · compress" tone="proof" code={compress} highlight={['ensures decodes']} />
@@ -84,7 +85,8 @@ const repo = 'https://github.com/MrPackard/Rattle-visual/blob/main';
   </div>
   <p class="prose">
     Mil casos que pasan son una buena señal, no una garantía: no dicen nada de la entrada mil uno. El contrato cubre
-    todas, siempre que el decodificador de referencia diga lo que creés que dice.
+    todas, siempre que el decodificador de referencia diga lo que creés que dice. Eso no se puede demostrar: el repo lo
+    testea contra la zlib real (<a href={readme(282)}>README</a>).
   </p>
 </section>
 <style>
