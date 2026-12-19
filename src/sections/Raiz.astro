@@ -1,5 +1,6 @@
 ---
-import { Code } from 'astro:components';
+import CodePanel from '../components/CodePanel.astro';
+import SectionHead from '../components/SectionHead.astro';
 import WhenYouFind from '../components/WhenYouFind.astro';
 import { rattleSource, snippetSource } from '../lib/sources';
 import rattleRoot from '../../snippets/rattle/quadratic-root.rt?raw';
@@ -8,106 +9,91 @@ import rattleCall from '../../snippets/rattle/quadratic-call.rt?raw';
 import rustRoot from '../../examples/rust/src/lib.rs?raw';
 import tsRoot from '../../examples/ts/raiz.ts?raw';
 
-const theme = 'github-dark';
+// Solo la función, sin los comentarios de arriba, que están en los archivos de ejemplo.
+const body = (src: string, start: string) => src.slice(src.indexOf(start));
 const guide = (from: number, to?: number) => rattleSource('rattle/docs/GUIDE.md', from, to);
 const variants = (from: number, to?: number) => rattleSource('rattle/tests/programs/variants.sh', from, to);
-const quadraticReadme = rattleSource('rattle/tests/programs/README.md', 9);
 const specs = rattleSource('rattle/tests/programs/quadratic/roots/specs/Lib.antt', 23, 37);
 ---
-<section id="raiz">
-  <h2>1. La raíz cuadrática: dividir sin red</h2>
-
-  <p>
-    La fórmula de la raíz de <code>a·x² + b·x + c</code> parece inofensiva, y tiene tres formas de romperse:
-  </p>
-  <ul>
-    <li><strong><code>a</code> vale cero:</strong> se divide por cero.</li>
-    <li><strong>El discriminante es negativo:</strong> no hay raíz cuadrada real.</li>
-    <li><strong>Los números son enormes:</strong> <code>b·b</code> o <code>4·a·c</code> se van a infinito, e infinito menos infinito no es un número (NaN).</li>
-  </ul>
-
-  <h3>En TypeScript y en Rust</h3>
-  <p>
-    Las dos versiones compilan sin una sola advertencia. Ninguna falla con error: con floats, dividir por cero da
-    <code>Infinity</code> o <code>NaN</code>, y el programa sigue como si nada. Rust tampoco entra en pánico, porque eso
-    solo pasa al dividir enteros.
-  </p>
-  <Code code={tsRoot} lang="ts" theme={theme} />
-  <Code code={rustRoot} lang="rust" theme={theme} />
-  <p>
-    Los tests del repo lo muestran: <code>root(0, 2, 1)</code> da <code>NaN</code>, <code>root(0, -2, 1)</code> da
-    <code>Infinity</code> y <code>root(1e200, 1e200, 1e200)</code> da <code>NaN</code>, en los dos lenguajes. Un test por
-    propiedades con fast-check, que prueba cientos de entradas al azar, encuentra un caso:
-    <code>[-4.49e307, 0, 0]</code>. Encontró uno, no todos, y solo porque el generador cayó cerca.
+<section id="raiz" class="wrap section">
+  <SectionHead kicker="01 / LA RAÍZ CUADRÁTICA">Dividir sin red</SectionHead>
+  <p class="lead">
+    La misma fórmula en tres lenguajes. Con <code>a = 0</code> o números enormes, TypeScript y Rust devuelven
+    <span class="bad">NaN</span> sin avisar. Rattle no compila hasta que alguien demuestre que eso no pasa.
   </p>
 
-  <h3>En Rattle</h3>
-  <p>
-    La función es casi la misma. Lo que cambia son las cláusulas entre la firma y el cuerpo, que nunca se ejecutan:
-    son afirmaciones que el compilador tiene que demostrar (<a href={guide(63)}>guía, línea 63</a>).
-  </p>
-  <Code code={rattleRoot} lang="rust" theme={theme} />
-  <p class="source"><a href={snippetSource('quadratic-root')}>Fuente: tests/programs/quadratic/roots/src/lib.rt</a></p>
-  <ul>
-    <li>
-      <strong><code>#[total]</code>:</strong> la función no entra en pánico y siempre termina
-      (<a href={guide(94)}>guía</a>).
-    </li>
-    <li>
-      <strong><code>requires</code>:</strong> lo que tiene que garantizar quien la llama. Acá, que <code>a</code>,
-      <code>b</code> y <code>c</code> no pasen de 2<sup>500</sup> (<code>IsModerate</code>) y que <code>a</code> no sea
-      cero (<code>IsNonzero</code>). Cada llamador verificado tiene que demostrarlo, y nada lo chequea en ejecución
-      (<a href={guide(91)}>guía</a>, <a href={specs}>definiciones</a>).
-    </li>
-    <li>
-      <strong><code>ensures</code>:</strong> lo que la función garantiza. El resultado es exactamente el de la fórmula
-      redondeada a <code>f64</code> (<code>value</code>), y nunca es NaN (<code>not_nan</code>).
-    </li>
-  </ul>
-  <p>
-    La cota de 2<sup>500</sup> es justo lo que evita el tercer caso: con números así, ningún producto llega a infinito.
-    Además, en Rattle cada operación entre floats obliga a probar que el resultado no es NaN
-    (<a href={guide(209)}>guía, línea 209</a>).
-  </p>
+  <div class="pair">
+    <CodePanel label="TypeScript" note="root(0, 2, 1) → NaN" code={body(tsRoot, 'export function')} size="sm" />
+    <CodePanel label="Rust" note="root(0.0, 2.0, 1.0) → NaN" code={body(rustRoot, 'pub fn')} size="sm" />
+  </div>
+  <div class="gap">
+    <CodePanel
+      label="Rattle"
+      note="sin a ≠ 0 demostrado → no hay ejecutable"
+      tone="proof"
+      code={rattleRoot}
+      highlight={['#[total]', 'requires', 'ensures']}
+    />
+    <p class="source"><a href={snippetSource('quadratic-root')}>Fuente: tests/programs/quadratic/roots/src/lib.rt</a></p>
+  </div>
 
-  <h3>Quién paga el <code>requires</code></h3>
-  <p>
-    Si <code>root</code> exige que <code>a</code> no sea cero, alguien tiene que asegurarlo. En el programa que lee los
-    coeficientes de la entrada, ese alguien es esta función:
-  </p>
-  <Code code={rattleInRange} lang="rust" theme={theme} />
-  <Code code={rattleCall} lang="rust" theme={theme} />
+  <div class="prose">
+    <p>
+      La fórmula de <code>a·x² + b·x + c</code> se rompe de tres maneras: <code>a</code> vale cero, el discriminante es
+      negativo, o los números son tan grandes que <code>b·b</code> llega a infinito, e infinito menos infinito es NaN.
+      En TypeScript y en Rust el código compila sin advertencias, y con floats nada falla con error: Rust solo entra en
+      pánico al dividir enteros. Los tests del repo lo muestran en los dos lenguajes. Un test por propiedades con
+      fast-check encuentra un caso, <code>[-4.49e307, 0, 0]</code>: uno, no todos, y porque el generador cayó cerca.
+    </p>
+    <p>
+      En Rattle lo que cambia son las cláusulas entre la firma y el cuerpo. Nunca se ejecutan: son afirmaciones que el
+      compilador tiene que demostrar (<a href={guide(63)}>guía</a>).
+    </p>
+    <ul>
+      <li><strong><code>#[total]</code>:</strong> no entra en pánico y siempre termina (<a href={guide(94)}>guía</a>).</li>
+      <li>
+        <strong><code>requires</code>:</strong> lo que garantiza quien llama. Que <code>a</code>, <code>b</code> y
+        <code>c</code> no pasen de 2<sup>500</sup> y que <code>a</code> no sea cero. Nada lo chequea en ejecución
+        (<a href={guide(91)}>guía</a>, <a href={specs}>definiciones</a>).
+      </li>
+      <li>
+        <strong><code>ensures</code>:</strong> el resultado es el de la fórmula redondeada a <code>f64</code>, y nunca
+        NaN. En Rattle cada operación entre floats obliga a probar que no da NaN (<a href={guide(209)}>guía</a>).
+      </li>
+    </ul>
+  </div>
+
+  <h3 class="h3">Quién paga el requires</h3>
+  <p class="prose">El programa que lee los coeficientes de la entrada tiene que demostrar que <code>a</code> no es cero antes de llamar a <code>root</code>:</p>
+  <div class="pair">
+    <CodePanel label="Rattle · el chequeo" tone="proof" code={rattleInRange} highlight={['a != 0.0']} size="sm" />
+    <CodePanel label="Rattle · la llamada" code={rattleCall} size="sm" />
+  </div>
   <p class="source"><a href={snippetSource('quadratic-in-range')}>Fuente: tests/programs/quadratic/solve/src/main.rt</a></p>
-  <p>
-    El repo de Rattle tiene pruebas que rompen este código a propósito y verifican que no compile. Dos de ellas:
-  </p>
-  <ul>
-    <li>
-      <strong>Sacar <code>&amp; (a != 0.0)</code> y su parte en la especificación:</strong> el build falla y pide demostrar <code>IsNonzero a</code>
-      (<a href={variants(182, 184)}>variants.sh</a>).
-    </li>
-    <li>
-      <strong>Cambiar <code>discriminant &lt; 0.0</code> por <code>discriminant &lt; -1.0</code>:</strong> el build
-      falla, porque ahora se podría pedir la raíz de un número negativo (<a href={variants(169, 171)}>variants.sh</a>,
-      <a href={quadraticReadme}>descripción</a>).
-    </li>
-  </ul>
-  <p>
-    En TypeScript o en Rust, un cambio equivalente compila sin aviso y sale a producción.
-  </p>
+  <div class="prose">
+    <p>El repo de Rattle tiene pruebas que rompen este código a propósito y exigen que no compile:</p>
+    <ul>
+      <li><strong>Sacar <code>&amp; (a != 0.0)</code> y su parte en la especificación:</strong> el build falla y pide demostrar <code>IsNonzero a</code> (<a href={variants(182, 184)}>variants.sh</a>).</li>
+      <li><strong>Cambiar <code>discriminant &lt; 0.0</code> por <code>&lt; -1.0</code>:</strong> el build falla, porque se podría pedir la raíz de un negativo (<a href={variants(169, 171)}>variants.sh</a>).</li>
+    </ul>
+    <p>En TypeScript o en Rust, un cambio equivalente compila sin aviso y sale a producción.</p>
+  </div>
 
-  <h3>Cuándo te enterás</h3>
+  <h3 class="h3">Cuándo te enterás del error</h3>
   <WhenYouFind
     rows={[
-      { who: 'TypeScript', stage: 2, note: 'NaN en silencio' },
-      { who: 'Rust', stage: 2, note: 'NaN en silencio' },
-      { who: 'Test unitario', stage: 1, note: 'Si pensaste el caso' },
-      { who: 'Test por propiedades', stage: 1, note: 'Si el azar cae ahí' },
-      { who: 'Rattle', stage: 0, note: 'Siempre: no hay ejecutable' },
+      { who: 'TypeScript', stage: 2, note: 'NaN en silencio', tone: 'bad' },
+      { who: 'Rust', stage: 2, note: 'NaN en silencio', tone: 'bad' },
+      { who: 'Test unitario', stage: 1, note: 'Si pensaste el caso', tone: 'plain' },
+      { who: 'Test por propiedades', stage: 1, note: 'Si el azar cae ahí', tone: 'plain' },
+      { who: 'Rattle', stage: 0, note: 'Siempre, antes de que exista el binario', tone: 'ok' },
     ]}
   />
-  <p>
-    La diferencia no es que Rattle tenga mejores tests. Es que un test prueba algunos casos, y la demostración cubre
-    todas las entradas posibles antes de que exista el ejecutable.
-  </p>
 </section>
+<style>
+  .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+  .gap { margin-top: 16px; }
+  .prose { margin-top: 32px; }
+  .prose li { margin-bottom: 8px; }
+  @media (max-width: 420px) { .pair { grid-template-columns: minmax(0, 1fr); } }
+</style>

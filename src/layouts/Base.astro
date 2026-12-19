@@ -1,7 +1,21 @@
 ---
+import '@fontsource/unbounded/500.css';
+import '@fontsource/unbounded/800.css';
+import '@fontsource/unbounded/900.css';
+import '@fontsource/inter/400.css';
+import '@fontsource/inter/500.css';
+import '@fontsource/inter/600.css';
+import '@fontsource/jetbrains-mono/400.css';
+import '@fontsource/jetbrains-mono/600.css';
 import '../styles/global.css';
 interface Props { title: string; description: string }
 const { title, description } = Astro.props;
+const nav = [
+  ['#niveles', '00 niveles'],
+  ['#raiz', '01 raíz'],
+  ['#zlib', '02 zlib'],
+  ['#limites', '03 límites'],
+];
 ---
 <!doctype html>
 <html lang="es">
@@ -12,17 +26,32 @@ const { title, description } = Astro.props;
     <meta name="description" content={description} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
+    <meta name="theme-color" content="#0a0a0b" />
   </head>
   <body>
-    <main>
+    <nav class="wrap nav" aria-label="Secciones">
+      <a class="brand" href="#top">RATTLE<span>/</span>explicado</a>
+      <div class="links">
+        {nav.map(([href, label]) => <a href={href}>{label}</a>)}
+      </div>
+    </nav>
+    <main id="top">
       <slot />
     </main>
-    <footer>
-      <p>
-        Proyecto independiente, sin relación con Anthropic. Rattle es una vista previa de investigación:
-        no está auditado ni pensado para producción. Los fragmentos de Rattle se copian sin cambios de
-        <a href="https://github.com/anthropics/rattle">anthropics/rattle</a> (Apache 2.0); ver NOTICE.
-      </p>
+    <footer class="wrap footer">
+      Proyecto independiente, sin relación con Anthropic. Rattle es una vista previa de investigación, no auditada ni
+      pensada para producción. Los fragmentos de Rattle se copian sin cambios de
+      <a href="https://github.com/anthropics/rattle">anthropics/rattle</a> (Apache 2.0); ver NOTICE.
     </footer>
   </body>
 </html>
+<style>
+  .nav { padding-top: 28px; padding-bottom: 28px; display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: center; justify-content: space-between; }
+  .brand { font: 800 18px var(--display); letter-spacing: 0.04em; color: var(--fg); text-decoration: none; }
+  .brand span { color: var(--proof); }
+  .links { display: flex; flex-wrap: wrap; gap: 8px 24px; font: 14px var(--mono); }
+  .links a { color: var(--muted); text-decoration: none; }
+  .links a:hover { color: var(--proof); }
+  .footer { padding-top: 32px; padding-bottom: 64px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+  .footer a { color: var(--muted); }
+</style>

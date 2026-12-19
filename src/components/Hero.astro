@@ -1,0 +1,28 @@
+---
+import { rattleSource } from '../lib/sources';
+---
+<header class="wrap hero">
+  <div class="text">
+    <p class="tag">TIPO RUST · CONTRATOS EN AnTT · DEMOSTRADO HASTA x86-64</p>
+    <h1>Un test prueba algunos casos.<br /><span>Una demostración, todos.</span></h1>
+    <p class="intro">
+      <a href={rattleSource('README.md')}>Rattle</a> es el lenguaje de investigación de Anthropic donde cada función
+      declara qué exige y qué garantiza, y el compilador no te da un ejecutable hasta demostrarlo. Tres ejemplos,
+      comparados con Rust y TypeScript.
+    </p>
+  </div>
+  <div class="forall" aria-hidden="true">∀</div>
+</header>
+<style>
+  .hero { padding-top: 56px; padding-bottom: 96px; display: flex; flex-wrap: wrap; gap: 48px; align-items: flex-end; }
+  .text { flex: 999 1 560px; min-width: 0; }
+  .tag { margin: 0 0 24px; font: 14px var(--mono); color: var(--muted); letter-spacing: 0.08em; }
+  h1 { margin: 0; font: 900 84px/0.98 var(--display); letter-spacing: -0.02em; }
+  h1 span { color: var(--proof); }
+  .intro { margin: 32px 0 0; max-width: 620px; font-size: 20px; color: var(--fg-soft); }
+  .forall { flex: 1 1 340px; font: 900 260px/0.8 var(--display); color: var(--proof); }
+  @media (max-width: 760px) {
+    h1 { font-size: 44px; }
+    .forall { font-size: 160px; }
+  }
+</style>
