@@ -1,0 +1,17 @@
+{
+  "name": "rattle-visual",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check:snippets": "node scripts/check-snippets.mjs"
+  },
+  "dependencies": {
+    "astro": "^7.5.2"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

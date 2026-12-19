@@ -1,0 +1,13 @@
+#[total]
+pub fn root(a: f64, b: f64, c: f64) -> Option<f64>
+    requires { specs.IsModerate a × specs.IsModerate b × specs.IsModerate c }
+    requires { specs.IsNonzero a }
+    ensures value { result ≡ specs.root a b c }
+    ensures not_nan { specs.HasNoNan result }
+{
+    let discriminant = b * b - 4.0 * a * c;
+    if discriminant < 0.0 {
+        return None;
+    }
+    Some((discriminant.sqrt() - b) / (2.0 * a))
+}
