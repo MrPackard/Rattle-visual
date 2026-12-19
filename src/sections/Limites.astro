@@ -1,0 +1,76 @@
+---
+import CodePanel from '../components/CodePanel.astro';
+import SectionHead from '../components/SectionHead.astro';
+import { rattleSource, snippetSource } from '../lib/sources';
+import decompress from '../../snippets/rattle/zlib-decompress.rt?raw';
+
+const threat = (line: number) => rattleSource('rattle/docs/THREAT_MODEL.md', line);
+const zlibReadme = rattleSource('rattle/examples/zlib/README.md', 49);
+const repo = 'https://github.com/MrPackard/Rattle-visual/blob/main';
+const trusted = [
+  { title: 'El verificador', text: 'El núcleo de AnTT, que nadie leyó todavía línea por línea.', href: threat(21) },
+  { title: 'El front end', text: 'El paso del código fuente al MIR, que es lo que se demuestra. Un error ahí demuestra otro programa.', href: threat(22) },
+  { title: 'La máquina', text: 'El modelo de x86 y Linux: testeado contra los reales, no demostrado.', href: rattleSource('README.md', 74) },
+  { title: 'Los recursos', text: 'Un programa verificado igual puede abortar si se queda sin stack o heap.', href: threat(15) },
+];
+---
+<section id="limites" class="wrap section">
+  <SectionHead kicker="03 / LÍMITES" tone="fail">Demostrado no es lo mismo que <span class="bad">lo que querías</span></SectionHead>
+  <p class="lead">
+    La demostración garantiza el contrato, no tu intención. El propio modelo de amenazas de Rattle pide revisar los
+    contratos y las especificaciones (<a href={threat(5)}>THREAT_MODEL</a>). Este es un caso real.
+  </p>
+
+  <CodePanel label="Rattle · decompress" note="TooSmall también vale con datos corruptos" tone="fail" code={decompress} highlight={['TooSmall']} />
+  <p class="source"><a href={snippetSource('zlib-decompress')}>Fuente: examples/zlib/zip/src/lib.rt</a></p>
+
+  <div class="cases">
+    <div class="case"><code>Ok n</code><span>Escribió <code>n</code> bytes, y son lo que decodifica la referencia.</span></div>
+    <div class="case"><code>Invalid</code><span>La referencia dice que el flujo no es válido.</span></div>
+    <div class="case warn"><code>TooSmall</code><span>Si la referencia decodifica a <code>all</code>, el buffer es más chico que <code>all</code>.</span></div>
+  </div>
+
+  <div class="prose">
+    <p>
+      Mirá la última línea. Con datos corruptos, <code>twin.decode</code> da <code>None</code>: no existe ningún
+      <code>all</code> que cumpla la condición, así que la cláusula se cumple sola. <code>decompress</code> puede
+      responder "el buffer es chico" ante basura, y sigue siendo correcta según su contrato. El README del ejemplo lo
+      dice: el contrato también permite <code>TooSmall</code> para cualquier flujo malformado
+      (<a href={zlibReadme}>README de zlib</a>).
+    </p>
+    <p>
+      La zlib de Node sí los separa: basura da <code>Z_DATA_ERROR</code> y un buffer chico da
+      <code>ERR_BUFFER_TOO_LARGE</code> (<a href={`${repo}/examples/ts/zlib.test.ts`}>test</a>). No es un error de la
+      demostración: demostró exactamente lo que dice el contrato. Las demostraciones no te ahorran leer contratos, y un
+      contrato puede decir menos de lo que parece (<a href={threat(56)}>THREAT_MODEL</a>).
+    </p>
+  </div>
+
+  <h3 class="h3">Lo que se confía sin demostrar</h3>
+  <div class="trusted">
+    {trusted.map((t) => (
+      <a class="trust" href={t.href}>
+        <b>{t.title}</b>
+        <span>{t.text}</span>
+      </a>
+    ))}
+  </div>
+  <p class="prose closing">
+    Rattle es una vista previa de investigación: no está auditada y sus autores piden no usarla en producción. Lo que
+    muestra es hacia dónde va la idea: que el código que escriben los modelos venga con una demostración que una
+    máquina puede chequear (<a href={rattleSource('README.md', 14)}>README</a>).
+  </p>
+</section>
+<style>
+  .cases { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-top: 24px; }
+  .case { padding: 20px; border-radius: 14px; background: var(--raised); display: flex; flex-direction: column; gap: 6px; color: var(--fg-soft); }
+  .case > code { font: 600 16px var(--mono); color: var(--fg); }
+  .case.warn { border: 2px solid var(--fail); }
+  .case.warn > code { color: var(--fail); }
+  .prose { margin-top: 32px; }
+  .trusted { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+  .trust { padding: 24px; border-radius: 16px; border: 1px dashed var(--line-strong); display: flex; flex-direction: column; gap: 8px; color: var(--fg-soft); text-decoration: none; }
+  .trust b { font: 800 18px var(--display); color: var(--fg); }
+  .trust:hover b { text-decoration: underline; }
+  .closing { margin-top: 48px; }
+</style>

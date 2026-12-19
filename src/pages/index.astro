@@ -3,9 +3,9 @@ import Base from '../layouts/Base.astro';
 import Hero from '../components/Hero.astro';
 import InputField from '../components/InputField.astro';
 import Levels from '../components/Levels.astro';
-import SectionHead from '../components/SectionHead.astro';
 import Raiz from '../sections/Raiz.astro';
 import Zlib from '../sections/Zlib.astro';
+import Limites from '../sections/Limites.astro';
 ---
 <Base
   title="Rattle, explicado"
@@ -16,8 +16,5 @@ import Zlib from '../sections/Zlib.astro';
   <Levels />
   <Raiz />
   <Zlib />
-  <section id="limites" class="wrap section">
-    <SectionHead kicker="03 / LÍMITES" tone="fail">Demostrado no es lo mismo que <span class="bad">lo que querías</span></SectionHead>
-    <p class="lead">En construcción.</p>
-  </section>
+  <Limites />
 </Base>
