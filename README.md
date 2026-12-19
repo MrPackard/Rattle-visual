@@ -2,7 +2,9 @@
 
 Una página interactiva que explica [Rattle](https://github.com/anthropics/rattle), el lenguaje de Anthropic con contratos demostrados. Está pensada para quien programa, aunque no sepa nada de bajo nivel ni de demostraciones formales.
 
-**La página es el producto: no hace falta clonar ni instalar nada para leerla.** Cuando esté publicada va a estar en https://mrpackard.github.io/Rattle-visual/ (ver [Publicar](#publicar)). Este repo es el taller: el código de la página y la evidencia de lo que afirma.
+**Leela acá: https://mrpackard.github.io/Rattle-visual/**
+
+No hace falta clonar ni instalar nada para leerla. Este repo es el taller: el código de la página y la evidencia de lo que afirma.
 
 > Proyecto independiente, sin relación con Anthropic. Rattle es una vista previa de investigación.
 
@@ -40,7 +42,7 @@ El estilo sale de un diseño hecho en Claude Design: fondo negro, verde ácido p
 
 ## Desarrollo
 
-```powershell
+```sh
 npm install
 npm run dev            # http://localhost:4321/Rattle-visual/
 npm run check:snippets # fragmentos de Rattle contra el repo oficial
@@ -49,13 +51,6 @@ npm run test:site      # lógica de los elementos interactivos
 npm run test:rust      # ejemplos de Rust (necesita cargo)
 npm run og             # regenera public/og.png
 ```
-
-## Publicar
-
-1. Hacer público el repo.
-2. En Settings > Pages, elegir **GitHub Actions** como fuente.
-3. Correr el workflow "Publicar en GitHub Pages", o pushear a `main`. Mientras el repo sea privado, el workflow no hace nada.
-4. En la portada del repo, en About, poner la dirección de la página como sitio web. Quien llegue al repo va primero a la página.
 
 ## Licencia
 
