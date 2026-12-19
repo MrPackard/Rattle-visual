@@ -1,15 +1,19 @@
 ---
 import SectionHead from './SectionHead.astro';
 import { rattleSource } from '../lib/sources';
+const guide = (from: number, to?: number) => rattleSource('rattle/docs/GUIDE.md', from, to);
 const steps = [
-  { n: 1, title: 'Dialecto Rust', text: 'Sin comportamiento indefinido. Puede entrar en pánico, no terminar o imprimir mal.', href: rattleSource('rattle/docs/GUIDE.md', 48) },
-  { n: 2, title: 'Contratos', text: 'requires: lo que demuestra quien llama. ensures: lo que la función garantiza.', href: rattleSource('rattle/docs/GUIDE.md', 91, 92) },
-  { n: 3, title: '#[total]', text: 'No entra en pánico y siempre termina.', href: rattleSource('rattle/docs/GUIDE.md', 94) },
-  { n: 4, title: 'Hasta el binario', text: 'Un backend verificado lleva la demostración al ejecutable x86-64, sobre un modelo de x86 y Linux.', href: rattleSource('rattle/README.md', 10) },
+  { n: 1, title: 'Dialecto Rust', text: 'Se demuestra que es seguro: sin comportamiento indefinido. Puede entrar en pánico, no terminar o imprimir mal.', href: guide(48) },
+  { n: 2, title: 'Rattle sin contrato', text: 'Cada +, /, índice u operación con floats pide una prueba: sin overflow, en rango, sin NaN.', href: guide(197, 211) },
+  { n: 3, title: 'Contratos', text: 'requires: lo que demuestra quien llama. ensures: lo que la función garantiza si termina.', href: guide(91, 92) },
+  { n: 4, title: '#[total]', text: 'No entra en pánico y termina, si ningún hilo queda sin CPU. Por eso no hace IO.', href: guide(93, 94) },
 ];
 ---
 <section id="niveles" class="wrap section">
   <SectionHead kicker="00 / NIVELES DE GARANTÍA">Cuánto te promete el compilador</SectionHead>
+  <p class="lead">
+    Una forma de leerlo, nuestra y no de la documentación: cuanto más escribís en el contrato, más se demuestra.
+  </p>
   <ol class="steps">
     {steps.map((s) => (
       <li class={`step s${s.n}`}>
@@ -20,6 +24,11 @@ const steps = [
       </li>
     ))}
   </ol>
+  <p class="band">
+    <b>Debajo de todos los niveles:</b> lo que se demuestra es el MIR, la representación intermedia del compilador. Un
+    backend verificado lleva esa demostración al ejecutable x86-64, sobre un modelo de x86 y Linux, salvo que el
+    programa llame a código foráneo (<a href={rattleSource('rattle/README.md', 10)}>README</a>).
+  </p>
 </section>
 <style>
   .steps { list-style: none; margin: 32px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; }
@@ -36,5 +45,8 @@ const steps = [
   .s3 .t { color: var(--fg); }
   .s4 .t { color: var(--bg); }
   .src { font: 13px var(--mono); color: var(--muted); }
+  .lead { margin-bottom: 0; }
+  .band { margin: 16px 0 0; padding: 20px 24px; border-radius: 16px; border: 1px solid var(--proof); color: var(--fg-soft); }
+  .band b { color: var(--proof); }
   @media (max-width: 760px) { .step { min-height: 0 !important; } }
 </style>

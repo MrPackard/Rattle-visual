@@ -64,6 +64,15 @@
         11,
         20
       ]
+    },
+    {
+      "id": "zlib-cli-decode",
+      "file": "snippets/rattle/zlib-cli-decode.rt",
+      "source": "rattle/examples/zlib/decompress/src/main.rt",
+      "lines": [
+        37,
+        58
+      ]
     }
   ]
 }

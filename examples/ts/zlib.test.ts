@@ -19,9 +19,21 @@ describe('zlib en TypeScript (node:zlib)', () => {
     );
   });
 
-  it('un flujo válido que no entra en el límite da otro error, distinto', () => {
+  it('un flujo válido que no entra en el límite da "buffer chico"', () => {
     const stream = deflateSync(Buffer.alloc(10_000, 7));
     expect(() => inflateSync(stream, { maxOutputLength: 100 })).toThrow(
+      expect.objectContaining({ code: 'ERR_BUFFER_TOO_LARGE' }),
+    );
+  });
+
+  // Lo mismo que permite el contrato de Rattle: si el límite se llena antes de
+  // llegar a la parte corrupta, Node también responde "buffer chico".
+  it('un flujo corrupto con límite también da "buffer chico"', () => {
+    const stream = deflateSync(Buffer.alloc(200_000, 7));
+    const corrupt = Buffer.from(stream);
+    corrupt[corrupt.length - 2] ^= 0xff; // rompe el checksum del final
+    expect(() => inflateSync(corrupt)).toThrow(expect.objectContaining({ code: 'Z_DATA_ERROR' }));
+    expect(() => inflateSync(corrupt, { maxOutputLength: 100 })).toThrow(
       expect.objectContaining({ code: 'ERR_BUFFER_TOO_LARGE' }),
     );
   });
