@@ -6,7 +6,28 @@
       "id": "quadratic-root",
       "file": "snippets/rattle/quadratic-root.rt",
       "source": "rattle/tests/programs/quadratic/roots/src/lib.rt",
-      "lines": [10, 22]
+      "lines": [
+        10,
+        22
+      ]
+    },
+    {
+      "id": "quadratic-in-range",
+      "file": "snippets/rattle/quadratic-in-range.rt",
+      "source": "rattle/tests/programs/quadratic/solve/src/main.rt",
+      "lines": [
+        12,
+        18
+      ]
+    },
+    {
+      "id": "quadratic-call",
+      "file": "snippets/rattle/quadratic-call.rt",
+      "source": "rattle/tests/programs/quadratic/solve/src/main.rt",
+      "lines": [
+        29,
+        35
+      ]
     }
   ]
 }

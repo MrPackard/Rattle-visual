@@ -1,0 +1,113 @@
+---
+import { Code } from 'astro:components';
+import WhenYouFind from '../components/WhenYouFind.astro';
+import { rattleSource, snippetSource } from '../lib/sources';
+import rattleRoot from '../../snippets/rattle/quadratic-root.rt?raw';
+import rattleInRange from '../../snippets/rattle/quadratic-in-range.rt?raw';
+import rattleCall from '../../snippets/rattle/quadratic-call.rt?raw';
+import rustRoot from '../../examples/rust/src/lib.rs?raw';
+import tsRoot from '../../examples/ts/raiz.ts?raw';
+
+const theme = 'github-dark';
+const guide = (from: number, to?: number) => rattleSource('rattle/docs/GUIDE.md', from, to);
+const variants = (from: number, to?: number) => rattleSource('rattle/tests/programs/variants.sh', from, to);
+const quadraticReadme = rattleSource('rattle/tests/programs/README.md', 9);
+const specs = rattleSource('rattle/tests/programs/quadratic/roots/specs/Lib.antt', 23, 37);
+---
+<section id="raiz">
+  <h2>1. La raíz cuadrática: dividir sin red</h2>
+
+  <p>
+    La fórmula de la raíz de <code>a·x² + b·x + c</code> parece inofensiva, y tiene tres formas de romperse:
+  </p>
+  <ul>
+    <li><strong><code>a</code> vale cero:</strong> se divide por cero.</li>
+    <li><strong>El discriminante es negativo:</strong> no hay raíz cuadrada real.</li>
+    <li><strong>Los números son enormes:</strong> <code>b·b</code> o <code>4·a·c</code> se van a infinito, e infinito menos infinito no es un número (NaN).</li>
+  </ul>
+
+  <h3>En TypeScript y en Rust</h3>
+  <p>
+    Las dos versiones compilan sin una sola advertencia. Ninguna falla con error: con floats, dividir por cero da
+    <code>Infinity</code> o <code>NaN</code>, y el programa sigue como si nada. Rust tampoco entra en pánico, porque eso
+    solo pasa al dividir enteros.
+  </p>
+  <Code code={tsRoot} lang="ts" theme={theme} />
+  <Code code={rustRoot} lang="rust" theme={theme} />
+  <p>
+    Los tests del repo lo muestran: <code>root(0, 2, 1)</code> da <code>NaN</code>, <code>root(0, -2, 1)</code> da
+    <code>Infinity</code> y <code>root(1e200, 1e200, 1e200)</code> da <code>NaN</code>, en los dos lenguajes. Un test por
+    propiedades con fast-check, que prueba cientos de entradas al azar, encuentra un caso:
+    <code>[-4.49e307, 0, 0]</code>. Encontró uno, no todos, y solo porque el generador cayó cerca.
+  </p>
+
+  <h3>En Rattle</h3>
+  <p>
+    La función es casi la misma. Lo que cambia son las cláusulas entre la firma y el cuerpo, que nunca se ejecutan:
+    son afirmaciones que el compilador tiene que demostrar (<a href={guide(63)}>guía, línea 63</a>).
+  </p>
+  <Code code={rattleRoot} lang="rust" theme={theme} />
+  <p class="source"><a href={snippetSource('quadratic-root')}>Fuente: tests/programs/quadratic/roots/src/lib.rt</a></p>
+  <ul>
+    <li>
+      <strong><code>#[total]</code>:</strong> la función no entra en pánico y siempre termina
+      (<a href={guide(94)}>guía</a>).
+    </li>
+    <li>
+      <strong><code>requires</code>:</strong> lo que tiene que garantizar quien la llama. Acá, que <code>a</code>,
+      <code>b</code> y <code>c</code> no pasen de 2<sup>500</sup> (<code>IsModerate</code>) y que <code>a</code> no sea
+      cero (<code>IsNonzero</code>). Cada llamador verificado tiene que demostrarlo, y nada lo chequea en ejecución
+      (<a href={guide(91)}>guía</a>, <a href={specs}>definiciones</a>).
+    </li>
+    <li>
+      <strong><code>ensures</code>:</strong> lo que la función garantiza. El resultado es exactamente el de la fórmula
+      redondeada a <code>f64</code> (<code>value</code>), y nunca es NaN (<code>not_nan</code>).
+    </li>
+  </ul>
+  <p>
+    La cota de 2<sup>500</sup> es justo lo que evita el tercer caso: con números así, ningún producto llega a infinito.
+    Además, en Rattle cada operación entre floats obliga a probar que el resultado no es NaN
+    (<a href={guide(209)}>guía, línea 209</a>).
+  </p>
+
+  <h3>Quién paga el <code>requires</code></h3>
+  <p>
+    Si <code>root</code> exige que <code>a</code> no sea cero, alguien tiene que asegurarlo. En el programa que lee los
+    coeficientes de la entrada, ese alguien es esta función:
+  </p>
+  <Code code={rattleInRange} lang="rust" theme={theme} />
+  <Code code={rattleCall} lang="rust" theme={theme} />
+  <p class="source"><a href={snippetSource('quadratic-in-range')}>Fuente: tests/programs/quadratic/solve/src/main.rt</a></p>
+  <p>
+    El repo de Rattle tiene pruebas que rompen este código a propósito y verifican que no compile. Dos de ellas:
+  </p>
+  <ul>
+    <li>
+      <strong>Sacar <code>&amp; (a != 0.0)</code> y su parte en la especificación:</strong> el build falla y pide demostrar <code>IsNonzero a</code>
+      (<a href={variants(182, 184)}>variants.sh</a>).
+    </li>
+    <li>
+      <strong>Cambiar <code>discriminant &lt; 0.0</code> por <code>discriminant &lt; -1.0</code>:</strong> el build
+      falla, porque ahora se podría pedir la raíz de un número negativo (<a href={variants(169, 171)}>variants.sh</a>,
+      <a href={quadraticReadme}>descripción</a>).
+    </li>
+  </ul>
+  <p>
+    En TypeScript o en Rust, un cambio equivalente compila sin aviso y sale a producción.
+  </p>
+
+  <h3>Cuándo te enterás</h3>
+  <WhenYouFind
+    rows={[
+      { who: 'TypeScript', stage: 2, note: 'NaN en silencio' },
+      { who: 'Rust', stage: 2, note: 'NaN en silencio' },
+      { who: 'Test unitario', stage: 1, note: 'Si pensaste el caso' },
+      { who: 'Test por propiedades', stage: 1, note: 'Si el azar cae ahí' },
+      { who: 'Rattle', stage: 0, note: 'Siempre: no hay ejecutable' },
+    ]}
+  />
+  <p>
+    La diferencia no es que Rattle tenga mejores tests. Es que un test prueba algunos casos, y la demostración cubre
+    todas las entradas posibles antes de que exista el ejecutable.
+  </p>
+</section>

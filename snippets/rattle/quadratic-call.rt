@@ -1,0 +1,7 @@
+    let (a, b, c) = (f64::from_bits(a), f64::from_bits(b), f64::from_bits(c));
+    if !is_in_range(a, b, c) {
+        return Some(2);
+    }
+    let Some(x) = roots::root(a, b, c) else {
+        return Some(1);
+    };

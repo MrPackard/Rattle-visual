@@ -1,12 +1,6 @@
 ---
-import { Code } from 'astro:components';
 import Base from '../layouts/Base.astro';
-import quadraticRoot from '../../snippets/rattle/quadratic-root.rt?raw';
-import manifest from '../../snippets/manifest.json';
-
-const source = (path: string, from: number, to: number) =>
-  `https://github.com/${manifest.repo}/blob/${manifest.commit}/${path}#L${from}-L${to}`;
-const quadratic = manifest.snippets.find((s) => s.id === 'quadratic-root')!;
+import Raiz from '../sections/Raiz.astro';
 ---
 <Base
   title="Rattle, explicado"
@@ -21,10 +15,7 @@ const quadratic = manifest.snippets.find((s) => s.id === 'quadratic-root')!;
   <h2>Los niveles de garantía</h2>
   <p class="pending">En construcción.</p>
 
-  <h2>1. Dividir sin miedo: la raíz cuadrática</h2>
-  <p class="pending">En construcción. Este es el fragmento de Rattle que va a explicar la sección:</p>
-  <Code code={quadraticRoot} lang="rust" theme="github-dark" />
-  <p><a href={source(quadratic.source, quadratic.lines[0], quadratic.lines[1])}>Ver en el repo oficial</a></p>
+  <Raiz />
 
   <h2>2. zlib: una especificación, todas las entradas</h2>
   <p class="pending">En construcción.</p>
