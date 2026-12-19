@@ -54,7 +54,7 @@ const trusted: Trusted[] = [
 
   <div class="prose">
     <p>
-      Mirá la última línea. Con un flujo malformado (corrupto, por ejemplo), <code>twin.decode</code> da <code>None</code>: no existe ningún
+      Mirá la última cláusula de <code>decompress</code>, la de <code>TooSmall</code>. Con un flujo malformado (corrupto, por ejemplo), <code>twin.decode</code> da <code>None</code>: no existe ningún
       <code>all</code> que cumpla la condición, así que la cláusula se cumple sola. <code>decompress</code> puede
       responder "el buffer es chico" ante basura, y sigue siendo correcta según su contrato. El README del ejemplo lo
       dice: el contrato también permite <code>TooSmall</code> para cualquier flujo malformado
@@ -92,7 +92,7 @@ const trusted: Trusted[] = [
     (<a href={threat(15)}>THREAT_MODEL</a>).
   </p>
 
-  <h3 class="h3">Lo que se confía sin demostrar</h3>
+  <h3 class="h3">En qué se confía sin demostrarlo</h3>
   <div class="trusted">
     {trusted.map((t) => (
       <div class="trust">

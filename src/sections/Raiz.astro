@@ -29,7 +29,7 @@ const guide = (from: number, to?: number) => rattleSource('rattle/docs/GUIDE.md'
 
   <div class="pair">
     <CodePanel label="TypeScript" note="root(0, 2, 1) → NaN" code={body(tsRoot, 'export function')} size="sm" />
-    <CodePanel label="Rust" note="root(0.0, 2.0, 1.0) → NaN" code={body(rustRoot, 'pub fn')} size="sm" />
+    <CodePanel label="Rust" note="root(0.0, 2.0, 1.0) → Some(NaN)" code={body(rustRoot, 'pub fn')} size="sm" />
   </div>
   <div class="gap">
     <CodePanel
@@ -79,7 +79,7 @@ const guide = (from: number, to?: number) => rattleSource('rattle/docs/GUIDE.md'
       <strong>Lo que el contrato no promete:</strong> el contrato de <code>root</code> prohíbe NaN, no infinito. Con
       un <code>a</code> diminuto y un <code>b</code> grande, <code>root</code> puede devolver infinito y el contrato se
       cumple igual. Tampoco promete precisión frente a la raíz real: promete la fórmula con cada operación redondeada
-      como <Term id="ieee754">IEEE 754</Term>. Los dos casos están entre los botones de más arriba.
+      como <Term id="ieee754">IEEE 754</Term>. Probalos arriba con los botones "Cumple el contrato y da ∞" y "Cumple el contrato y da 0".
     </p>
     <p>
       Y no es una regla de todo Rattle. Solo los operadores entre floats y <code>sqrt</code> obligan a demostrar que
@@ -90,11 +90,11 @@ const guide = (from: number, to?: number) => rattleSource('rattle/docs/GUIDE.md'
 
   <h3 class="h3">De dónde salen las demostraciones</h3>
   <p class="lead-in">
-    El compilador no adivina qué hay que demostrar: lo saca del código. Cada operador aritmético entre floats y
-    <code>sqrt</code> obligan a probar que no dan NaN, aunque la función no tenga contrato
+    El compilador no adivina qué hay que demostrar: lo saca del código. Los operadores aritméticos entre floats y
+    <code>sqrt</code> obligan a demostrar que no dan NaN, aunque la función no tenga contrato
     (<a href={guide(209)}>guía</a>, <a href={rattleSource('rattle/docs/REFERENCE.md', 413)}>referencia</a>). Cada
-    llamada, a probar el <Term id="requires">requires</Term> de la función llamada. Cada <code>return</code>, a
-    probar el <Term id="ensures">ensures</Term>. A cada una de esas deudas Rattle la llama
+    llamada, a demostrar el <Term id="requires">requires</Term> de la función llamada. Cada <code>return</code>, a
+    demostrar el <Term id="ensures">ensures</Term>. A cada una de esas deudas Rattle la llama
     <Term id="meta">meta</Term>, y el build muestra las que quedan abiertas (<a href={guide(147)}>guía</a>). Para
     <code>root</code> son doce, y la <Term id="demostracion">demostración</Term> de cada una está escrita a mano en el
     repo.
@@ -132,7 +132,7 @@ const guide = (from: number, to?: number) => rattleSource('rattle/docs/GUIDE.md'
       { who: 'TypeScript', stage: 2, note: 'NaN en silencio', tone: 'bad' },
       { who: 'Rust', stage: 2, note: 'NaN en silencio', tone: 'bad' },
       { who: 'Test unitario', stage: 1, note: 'Si pensaste el caso', tone: 'plain' },
-      { who: 'Test por propiedades', stage: 1, note: 'Si el azar cae ahí', tone: 'plain' },
+      { who: 'Test por propiedades', stage: 1, note: 'Si el azar o los valores extremos caen ahí', tone: 'plain' },
       { who: 'Rattle', stage: 0, note: 'Lo que el contrato cubre, antes de que exista el binario', tone: 'ok' },
     ]}
   />

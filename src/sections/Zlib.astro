@@ -59,7 +59,7 @@ const repo = 'https://github.com/MrPackard/Rattle-visual/blob/main';
   <CodePanel label="Rattle · compress" tone="proof" code={compress} highlight={['ensures decodes']} />
   <p class="source"><a href={snippetSource('zlib-compress')}>Fuente: examples/zlib/zip/src/lib.rt</a></p>
 
-  <h3 class="h3">Probalo: tus bytes contra la especificación</h3>
+  <h3 class="h3">3. Probalo: tus bytes contra la especificación</h3>
   <p class="lead-in">
     Un flujo zlib tiene tres partes: dos bytes de encabezado, el cuerpo comprimido y cuatro bytes de
     <Term id="checksum">checksum</Term>. El decodificador de referencia las revisa en ese orden. Armá un flujo con tu
@@ -81,15 +81,15 @@ const repo = 'https://github.com/MrPackard/Rattle-visual/blob/main';
   <CodePanel label="Rattle · stored_size" code={storedSize} size="sm" />
   <p class="source"><a href={snippetSource('zlib-stored-size')}>Fuente: examples/zlib/format/src/zlib.rt</a></p>
 
-  <h3 class="h3">3. La ida y vuelta sale de los contratos</h3>
+  <h3 class="h3">4. La ida y vuelta sale de los contratos</h3>
   <p class="prose">
     Con los contratos de <code>compress</code> y <code>decompress</code>, la ida y vuelta queda demostrada sin escribir
-    una prueba a mano (<a href={readme(68)}>README</a>).
+    una demostración a mano (<a href={readme(68)}>README</a>).
   </p>
   <CodePanel label="Rattle · round_trip" tone="proof" code={roundTrip} highlight={['ensures']} />
   <p class="source"><a href={snippetSource('zlib-round-trip')}>Fuente: examples/zlib/round_trip/src/main.rt</a></p>
 
-  <h3 class="h3">Lo mismo, con tests</h3>
+  <h3 class="h3">5. Lo mismo, con tests</h3>
   <p class="prose">
     En Rust y en TypeScript se puede escribir el mismo chequeo como test por propiedades: comprimir y descomprimir mil
     entradas al azar de hasta 4 KiB y comparar. Los dos pasan.
@@ -113,11 +113,12 @@ const repo = 'https://github.com/MrPackard/Rattle-visual/blob/main';
   </div>
   <p class="prose">
     Mil casos que pasan son una buena señal, no una garantía: no dicen nada de la entrada mil uno. El contrato cubre
-    todas, con dos salvedades. Una: las funciones pueden abortar si se quedan sin memoria, y es la única forma en que
-    pueden fallar (<a href={readme(49)}>README</a>). La otra: vale siempre que el decodificador de referencia diga lo
-    que creés que dice. Eso no se puede demostrar: el repo lo testea contra la zlib real, a la que sigue donde zlib se
-    aparta de los RFC, salvo que rechaza los diccionarios previos y los bytes de más después del flujo
-    (<a href={readme(282)}>README</a>).
+    todas, con dos salvedades propias de este ejemplo, además de lo que se confía sin demostrar (sección 03). Una: las
+    funciones pueden abortar si se quedan sin memoria, y es la única forma en que pueden fallar
+    (<a href={readme(49)}>README</a>). La otra: vale siempre que el decodificador de referencia diga lo que creés que
+    dice. Eso no se puede demostrar, así que el repo lo testea contra la zlib real. Donde zlib se aparta de los RFC, la
+    referencia copia a zlib, salvo en dos cosas que rechaza: los diccionarios previos y los bytes que sobran después
+    del flujo (<a href={readme(282)}>README</a>).
   </p>
 </section>
 <style>

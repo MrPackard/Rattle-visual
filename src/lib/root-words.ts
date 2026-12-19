@@ -55,8 +55,8 @@ export function testText(trace: RootTrace): string {
 export const PLAIN_TEXT: Record<OutcomeKind, string> = {
   number: 'TypeScript y Rust devuelven ese mismo número.',
   none: 'El discriminante es negativo, así que no hay raíz real. En Rust es None y en TypeScript, undefined.',
-  infinite: 'TypeScript y Rust devuelven infinito, sin error ni advertencia.',
-  nan: 'TypeScript y Rust devuelven NaN, sin error ni advertencia.',
+  infinite: 'TypeScript devuelve infinito y Rust Some(infinito), sin error ni advertencia.',
+  nan: 'TypeScript devuelve NaN y Rust Some(NaN), sin error ni advertencia.',
 };
 
 /** Qué dice el contrato de Rattle de esta llamada. No corre Rattle: sale de leer el requires y el ensures de root. */
