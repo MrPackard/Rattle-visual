@@ -22,7 +22,7 @@ Ver [docs/PLAN.md](docs/PLAN.md) para el plan completo y [AGENTS.md](AGENTS.md) 
 
 ```powershell
 npm install
-npm run dev            # http://localhost:4321/rattle-visual/
+npm run dev            # http://localhost:4321/Rattle-visual/
 npm run check:snippets
 ```
 
