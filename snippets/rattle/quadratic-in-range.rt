@@ -1,0 +1,7 @@
+#[total]
+fn is_in_range(a: f64, b: f64, c: f64) -> bool
+    ensures { result ≡ specs.is_in_range a b c }
+{
+    let huge = 3.273390607896142e150; // 2 to the 500th.
+    (a.abs() <= huge) & (b.abs() <= huge) & (c.abs() <= huge) & (a != 0.0)
+}

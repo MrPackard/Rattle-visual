@@ -1,0 +1,34 @@
+---
+// Muestra, para cada enfoque, en qué momento te enterás del error.
+interface Row { who: string; stage: number; note: string }
+interface Props { rows: Row[] }
+const { rows } = Astro.props;
+const stages = ['Al compilar', 'Al testear', 'En producción', 'Nunca'];
+---
+<div class="when" role="table" aria-label="Cuándo te enterás del error">
+  <div class="when-row when-head" role="row">
+    <span role="columnheader"></span>
+    {stages.map((s) => <span role="columnheader">{s}</span>)}
+  </div>
+  {rows.map((r) => (
+    <div class="when-row" role="row">
+      <span class="who" role="rowheader">{r.who}</span>
+      {stages.map((_, i) => (
+        <span role="cell" class={i === r.stage ? 'hit' : 'miss'} aria-label={i === r.stage ? r.note : ''}>
+          {i === r.stage ? r.note : ''}
+        </span>
+      ))}
+    </div>
+  ))}
+</div>
+<style>
+  .when { display: grid; gap: 0.25rem; margin: 1.5rem 0; font-size: 0.85rem; }
+  .when-row { display: grid; grid-template-columns: 8rem repeat(4, 1fr); gap: 0.25rem; align-items: stretch; }
+  .when-head span { color: var(--muted); font-weight: 600; text-align: center; }
+  .who { font-weight: 600; align-self: center; }
+  .miss { border-bottom: 2px dotted var(--line); }
+  .hit { background: color-mix(in srgb, var(--accent) 15%, transparent); border-left: 3px solid var(--accent); padding: 0.35rem 0.5rem; border-radius: 4px; }
+  @media (max-width: 40rem) {
+    .when-row { grid-template-columns: 5.5rem repeat(4, 1fr); font-size: 0.75rem; }
+  }
+</style>

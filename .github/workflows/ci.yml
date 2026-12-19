@@ -16,4 +16,12 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check:snippets
+      - run: npm run test:ts
       - run: npm run build
+
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo test --manifest-path examples/rust/Cargo.toml
+      - run: cargo clippy --manifest-path examples/rust/Cargo.toml -- -D warnings

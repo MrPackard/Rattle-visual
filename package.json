@@ -6,12 +6,18 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "check:snippets": "node scripts/check-snippets.mjs"
+    "check:snippets": "node scripts/check-snippets.mjs",
+    "test:ts": "vitest run examples/ts",
+    "test:rust": "cargo test --manifest-path examples/rust/Cargo.toml"
   },
   "dependencies": {
     "astro": "^7.5.2"
   },
   "engines": {
     "node": ">=22"
+  },
+  "devDependencies": {
+    "fast-check": "^5.0.1",
+    "vitest": "^5.1.2"
   }
 }
