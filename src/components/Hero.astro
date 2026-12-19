@@ -11,7 +11,10 @@ import { rattleSource } from '../lib/sources';
       comparados con Rust y TypeScript.
     </p>
   </div>
-  <div class="forall" aria-hidden="true">∀</div>
+  <div class="forall" aria-hidden="true">
+    <!-- ∀ dibujada a mano: Unbounded no trae ese carácter en su subconjunto latino. -->
+    <svg viewBox="0 0 240 260"><path d="M0 0 H52 L120 196 L188 0 H240 L146 260 H94 Z" /><rect x="44" y="70" width="152" height="44" /></svg>
+  </div>
 </header>
 <style>
   .hero { padding-top: 56px; padding-bottom: 96px; display: flex; flex-wrap: wrap; gap: 48px; align-items: flex-end; }
@@ -20,9 +23,10 @@ import { rattleSource } from '../lib/sources';
   h1 { margin: 0; font: 900 84px/0.98 var(--display); letter-spacing: -0.02em; }
   h1 span { color: var(--proof); }
   .intro { margin: 32px 0 0; max-width: 620px; font-size: 20px; color: var(--fg-soft); }
-  .forall { flex: 1 1 340px; font: 900 260px/0.8 var(--display); color: var(--proof); }
+  .forall { flex: 1 1 260px; max-width: 280px; }
+  .forall svg { display: block; width: 100%; height: auto; fill: var(--proof); }
   @media (max-width: 760px) {
     h1 { font-size: 44px; }
-    .forall { font-size: 160px; }
+    .forall { max-width: 160px; }
   }
 </style>

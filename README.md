@@ -18,13 +18,26 @@ La idea central: un test prueba algunos casos, y un contrato demostrado cubre to
 
 Ver [docs/PLAN.md](docs/PLAN.md) para el plan completo y [AGENTS.md](AGENTS.md) para las reglas que siguen los agentes que escriben contenido.
 
+## Diseño
+
+El estilo sale de un diseño hecho en Claude Design: fondo negro, verde ácido para lo demostrado y naranja para lo que falla en ejecución. Las tipografías (Unbounded, Inter y JetBrains Mono) se sirven desde el propio sitio. `public/og.png`, la imagen que muestran LinkedIn y otras redes, se genera con `npm run og`.
+
 ## Desarrollo
 
 ```powershell
 npm install
 npm run dev            # http://localhost:4321/Rattle-visual/
-npm run check:snippets
+npm run check:snippets # fragmentos de Rattle contra el repo oficial
+npm run test:ts        # ejemplos de TypeScript
+npm run test:rust      # ejemplos de Rust (necesita cargo)
+npm run og             # regenera public/og.png
 ```
+
+## Publicar
+
+1. Hacer público el repo.
+2. En Settings > Pages, elegir **GitHub Actions** como fuente.
+3. Correr el workflow "Publicar en GitHub Pages", o pushear a `main`. Mientras el repo sea privado, el workflow no hace nada.
 
 ## Licencia
 
