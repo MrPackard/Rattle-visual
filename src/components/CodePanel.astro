@@ -33,7 +33,7 @@ const lines = code.replace(/\n$/, '').split('\n').map((text) => ({
   .code.sm { font: 13px/1.7 var(--mono); }
   .code.md { font: 14px/1.7 var(--mono); }
   .code code { font-size: inherit; }
-  .line { display: block; white-space: pre; }
+  .line { display: block; white-space: pre; min-width: 100%; width: max-content; }
   .proof .hl { background: var(--proof); color: var(--bg); }
   .fail .hl { background: var(--fail); color: var(--bg); }
 </style>
