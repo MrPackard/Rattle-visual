@@ -11,6 +11,9 @@
     "test:rust": "cargo test --manifest-path examples/rust/Cargo.toml"
   },
   "dependencies": {
+    "@fontsource/inter": "^5.3.2",
+    "@fontsource/jetbrains-mono": "^5.3.1",
+    "@fontsource/unbounded": "^5.3.1",
     "astro": "^7.5.2"
   },
   "engines": {

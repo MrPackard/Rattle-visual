@@ -1,0 +1,6 @@
+---
+interface Props { kicker: string; tone?: 'proof' | 'fail' }
+const { kicker, tone = 'proof' } = Astro.props;
+---
+<p class:list={['kicker', { fail: tone === 'fail' }]}>{kicker}</p>
+<h2 class="sec-h"><slot /></h2>

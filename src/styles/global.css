@@ -1,26 +1,46 @@
+/* Sistema visual del diseño "Rattle, explicado" (Claude Design). */
 :root {
-  --bg: #fbfaf7;
-  --fg: #1d1c1a;
-  --muted: #6b6760;
-  --line: #e4e0d8;
-  --accent: #b4532a;
-  color-scheme: light dark;
-  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
-  line-height: 1.6;
+  --bg: #0a0a0b;
+  --panel: #121211;
+  --raised: #151513;
+  --line: #26251f;
+  --line-strong: #4a4840;
+  --fg: #edeae3;
+  --fg-soft: #c9c5bc;
+  --code: #d8d4cb;
+  --muted: #9c978e;
+  --proof: #d7ff3a;
+  --fail: #ff5b1f;
+  --step-1: #151513;
+  --step-2: #1e1f14;
+  --step-3: #2e3514;
+  --step-4: #3d4714;
+  --display: 'Unbounded', system-ui, sans-serif;
+  --body: 'Inter', system-ui, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+  color-scheme: dark;
 }
-@media (prefers-color-scheme: dark) {
-  :root { --bg: #161513; --fg: #ece9e3; --muted: #a29d94; --line: #2e2c28; --accent: #e08a5f; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 17px/1.6 var(--body); }
+a { color: var(--proof); }
+a:hover { color: #f1ffb8; }
+code { font-family: var(--mono); font-size: 0.9em; }
+.wrap { max-width: 1200px; margin: 0 auto; padding: 0 32px; }
+.section { padding-bottom: 140px; scroll-margin-top: 24px; }
+.kicker { margin: 0; font: 14px var(--mono); letter-spacing: 0.04em; color: var(--proof); }
+.kicker.fail { color: var(--fail); }
+.sec-h { margin: 12px 0 24px; font: 800 52px/1.05 var(--display); }
+.lead { margin: 0 0 40px; max-width: 760px; font-size: 19px; color: var(--fg-soft); }
+.prose { max-width: 760px; color: var(--fg-soft); }
+.prose strong { color: var(--fg); }
+.h3 { margin: 64px 0 16px; font: 500 26px var(--display); }
+.source { font: 13px var(--mono); margin: 8px 0 0; }
+.ok { color: var(--proof); }
+.bad { color: var(--fail); }
+@media (max-width: 760px) {
+  .wrap { padding: 0 20px; }
+  .sec-h { font-size: 34px; }
+  .section { padding-bottom: 96px; }
 }
-body { margin: 0; background: var(--bg); color: var(--fg); }
-main, footer { max-width: 46rem; margin: 0 auto; padding: 0 1.25rem; }
-main { padding-top: 3rem; }
-h1 { font-size: 2.2rem; line-height: 1.2; margin-bottom: 0.5rem; }
-h2 { margin-top: 3rem; border-top: 1px solid var(--line); padding-top: 2rem; }
-.lead { font-size: 1.15rem; color: var(--muted); }
-.pending { color: var(--muted); font-style: italic; }
-a { color: var(--accent); }
-pre { padding: 1rem; border-radius: 6px; overflow-x: auto; font-size: 0.9rem; }
-footer { border-top: 1px solid var(--line); margin-top: 4rem; padding-top: 1rem; padding-bottom: 3rem; font-size: 0.85rem; color: var(--muted); }
-h3 { margin-top: 2rem; }
-.source { font-size: 0.85rem; margin-top: -0.5rem; }
-code { font-size: 0.92em; }
