@@ -8,6 +8,10 @@ import { plainText } from '../lib/rich-text';
 import { rattleSource, snippetSource } from '../lib/sources';
 import decompress from '../../snippets/rattle/zlib-decompress.rt?raw';
 import cliDecode from '../../snippets/rattle/zlib-cli-decode.rt?raw';
+import { toLocale, translator } from '../lib/locale';
+
+const locale = toLocale(Astro.currentLocale);
+const t = translator(locale);
 
 const threat = (from: number, to?: number) => rattleSource('rattle/docs/THREAT_MODEL.md', from, to);
 const details = (line: number) => rattleSource('rattle/docs/THREAT_MODEL_DETAILS.md', line);
@@ -21,32 +25,38 @@ interface Trusted {
 }
 // La lista de "What is trusted" del modelo de amenazas (líneas 21 a 27), más el código foráneo (línea 45).
 const trusted: Trusted[] = [
-  { title: 'El verificador', text: 'El núcleo, el elaborador y el cache de AnTT. Nadie leyó todavía el núcleo línea por línea.', sources: [{ label: 'fuente', href: threat(21) }] },
+  { title: t('El verificador', 'The checker'), text: t('El núcleo, el elaborador y el cache de AnTT. Nadie leyó todavía el núcleo línea por línea.', "AnTT's kernel, elaborator and cache. No person has read the kernel line by line yet."), sources: [{ label: t('fuente', 'source'), href: threat(21) }] },
   {
-    title: 'El {{frontend|front end}}',
-    text: 'El paso del código fuente al MIR, que es lo que se demuestra. Un error ahí demuestra otro programa, y tiene bugs conocidos.',
-    sources: [{ label: 'fuente', href: threat(22) }, { label: 'los bugs conocidos', href: threat(61, 63) }],
+    title: t('El {{frontend|front end}}', 'The {{frontend|front end}}'),
+    text: t('El paso del código fuente al MIR, que es lo que se demuestra. Un error ahí demuestra otro programa, y tiene bugs conocidos.', 'The step from source code to MIR, which is what gets proven. A bug there means a different program gets proven, and the front end has known bugs.'),
+    sources: [{ label: t('fuente', 'source'), href: threat(22) }, { label: t('los bugs conocidos', 'the known bugs'), href: threat(61, 63) }],
   },
   {
-    title: 'Las definiciones',
-    text: 'El significado del MIR, las definiciones de la lógica y los enunciados de los teoremas. También los contratos de la biblioteca estándar, que son los que descartan los errores de memoria del heap.',
-    sources: [{ label: 'fuente', href: threat(23) }],
+    title: t('Las definiciones', 'The definitions'),
+    text: t('El significado del MIR, las definiciones de la lógica y los enunciados de los teoremas. También los contratos de la biblioteca estándar, que son los que descartan los errores de memoria del heap.', "The semantics of MIR, the logic's definitions and the statements of the theorems. Also the standard library's contracts, which are what rule out heap memory errors."),
+    sources: [{ label: t('fuente', 'source'), href: threat(23) }],
   },
-  { title: 'La máquina', text: 'El modelo de x86 y Linux: que coincida con los reales está testeado, no demostrado.', sources: [{ label: 'fuente', href: rattleSource('README.md', 74) }] },
-  { title: 'El que arma el ejecutable', text: 'El "driver": el código que llama a AnTT, actúa según su respuesta y escribe el archivo ejecutable.', sources: [{ label: 'fuente', href: threat(25) }] },
-  { title: 'El compilador y el build', text: 'El ejecutable rattle no está verificado, ni Bazel ni sus caches.', sources: [{ label: 'fuente', href: threat(26, 27) }] },
-  { title: 'Código en C', text: 'El contrato de una función foránea se toma como {{axioma|axioma}}. Uno falso anula todas las garantías.', sources: [{ label: 'fuente', href: threat(45) }] },
+  { title: t('La máquina', 'The machine'), text: t('El modelo de x86 y Linux: que coincida con los reales está testeado, no demostrado.', 'The model of x86 and Linux: that it matches the real ones is tested, not proven.'), sources: [{ label: t('fuente', 'source'), href: rattleSource('README.md', 74) }] },
+  { title: t('El que arma el ejecutable', 'What builds the executable'), text: t('El "driver": el código que llama a AnTT, actúa según su respuesta y escribe el archivo ejecutable.', 'The "driver": the code that calls AnTT, acts on its answer and writes the executable file.'), sources: [{ label: t('fuente', 'source'), href: threat(25) }] },
+  { title: t('El compilador y el build', 'The compiler and the build'), text: t('El ejecutable rattle no está verificado, ni Bazel ni sus caches.', "The rattle executable isn't verified, and neither are Bazel or its caches."), sources: [{ label: t('fuente', 'source'), href: threat(26, 27) }] },
+  { title: t('Código en C', 'C code'), text: t('El contrato de una función foránea se toma como {{axioma|axioma}}. Uno falso anula todas las garantías.', "A foreign function's contract is taken as an {{axioma|axiom}}. A false one voids every guarantee."), sources: [{ label: t('fuente', 'source'), href: threat(45) }] },
 ];
 ---
 <section id="limites" class="wrap section">
-  <SectionHead kicker="03 / LÍMITES" tone="fail">Demostrado no es lo mismo que <span class="bad">lo que querías</span></SectionHead>
+  <SectionHead kicker={t('03 / LÍMITES', '03 / LIMITS')} tone="fail">{locale === 'en' ? (<Fragment>Proven isn't the same as <span class="bad">what you wanted</span></Fragment>) : (<Fragment>Demostrado no es lo mismo que <span class="bad">lo que querías</span></Fragment>)}</SectionHead>
   <p class="lead">
-    La <Term id="demostracion">demostración</Term> garantiza el <Term id="contrato">contrato</Term>, no tu intención.
-    El propio modelo de amenazas de Rattle pide revisar los contratos y las especificaciones (<a href={threat(5)}>THREAT_MODEL</a>). Este es un caso real.
+    {locale === 'en' ? (<Fragment>
+      The <Term id="demostracion">proof</Term> guarantees the <Term id="contrato">contract</Term>, not your intention.
+      Rattle's own threat model asks you to review the contracts and specifications (<a href={threat(5)}>THREAT_MODEL</a>).
+      This is a real case.
+    </Fragment>) : (<Fragment>
+      La <Term id="demostracion">demostración</Term> garantiza el <Term id="contrato">contrato</Term>, no tu intención.
+      El propio modelo de amenazas de Rattle pide revisar los contratos y las especificaciones (<a href={threat(5)}>THREAT_MODEL</a>). Este es un caso real.
+    </Fragment>)}
   </p>
 
-  <CodePanel label="Rattle · decompress" note="TooSmall también vale con un flujo malformado" tone="fail" code={decompress} highlight={['TooSmall']} />
-  <p class="source"><a href={snippetSource('zlib-decompress')}>Fuente: examples/zlib/zip/src/lib.rt</a></p>
+  <CodePanel label="Rattle · decompress" note={t('TooSmall también vale con un flujo malformado', 'TooSmall is also allowed for a malformed stream')} tone="fail" code={decompress} highlight={['TooSmall']} />
+  <p class="source"><a href={snippetSource('zlib-decompress')}>{t('Fuente', 'Source')}: examples/zlib/zip/src/lib.rt</a></p>
 
   <div class="matrix-slot">
     <ContractMatrix />
@@ -54,68 +64,118 @@ const trusted: Trusted[] = [
 
   <div class="prose">
     <p>
-      Mirá la última cláusula de <code>decompress</code>, la de <code>TooSmall</code>. Con un flujo malformado (corrupto, por ejemplo), <code>twin.decode</code> da <code>None</code>: no existe ningún
-      <code>all</code> que cumpla la condición, así que la cláusula se cumple sola. <code>decompress</code> puede
-      responder "el buffer es chico" ante basura, y sigue siendo correcta según su contrato. El README del ejemplo lo
-      dice: el contrato también permite <code>TooSmall</code> para cualquier flujo malformado
-      (<a href={zlibReadme}>README de zlib</a>).
+      {locale === 'en' ? (<Fragment>
+        Look at the last clause of <code>decompress</code>, the one for <code>TooSmall</code>. With a malformed stream
+        (corrupted, for example), <code>twin.decode</code> gives <code>None</code>: there is no <code>all</code> that meets the
+        condition, so the clause holds by itself. <code>decompress</code> can answer "the buffer is too small" when given
+        garbage, and it is still correct according to its contract. The example's README says so: the contract also allows
+        <code>TooSmall</code> for any malformed stream (<a href={zlibReadme}>zlib README</a>).
+      </Fragment>) : (<Fragment>
+        Mirá la última cláusula de <code>decompress</code>, la de <code>TooSmall</code>. Con un flujo malformado (corrupto, por ejemplo), <code>twin.decode</code> da <code>None</code>: no existe ningún
+        <code>all</code> que cumpla la condición, así que la cláusula se cumple sola. <code>decompress</code> puede
+        responder "el buffer es chico" ante basura, y sigue siendo correcta según su contrato. El README del ejemplo lo
+        dice: el contrato también permite <code>TooSmall</code> para cualquier flujo malformado
+        (<a href={zlibReadme}>README de zlib</a>).
+      </Fragment>)}
     </p>
     <p>
-      No es un descuido. La zlib de Node hace lo mismo: si el límite de salida se llena antes de llegar a la parte
-      corrupta, también responde "buffer chico" (<code>ERR_BUFFER_TOO_LARGE</code>) y no "dato inválido"
-      (<a href={`${repo}/examples/ts/zlib.test.ts`}>test</a>). Un descompresor que frena cuando se llena el buffer no
-      puede saber si lo que sigue es basura. La diferencia es que Rattle lo deja escrito en el contrato.
+      {locale === 'en' ? (<Fragment>
+        It isn't an oversight. Node's zlib does the same: if the output limit fills up before it reaches the corrupted part, it
+        also answers "buffer too small" (<code>ERR_BUFFER_TOO_LARGE</code>) and not "invalid data"
+        (<a href={`${repo}/examples/ts/zlib.test.ts`}>test</a>). A decompressor that stops when the buffer fills up can't know
+        whether what follows is garbage. The difference is that Rattle writes it down in the contract.
+      </Fragment>) : (<Fragment>
+        No es un descuido. La zlib de Node hace lo mismo: si el límite de salida se llena antes de llegar a la parte
+        corrupta, también responde "buffer chico" (<code>ERR_BUFFER_TOO_LARGE</code>) y no "dato inválido"
+        (<a href={`${repo}/examples/ts/zlib.test.ts`}>test</a>). Un descompresor que frena cuando se llena el buffer no
+        puede saber si lo que sigue es basura. La diferencia es que Rattle lo deja escrito en el contrato.
+      </Fragment>)}
     </p>
     <p>
-      Y el programa de línea de comandos del ejemplo lo compensa: reintenta con el doble de lugar hasta el máximo
-      posible, 1032 veces el tamaño del flujo, y recién ahí trata <code>TooSmall</code> como inválido. Su contrato sí
-      es exacto: devuelve lo mismo que el decodificador de referencia.
+      {locale === 'en' ? (<Fragment>
+        And the example's command-line program makes up for it: it retries with twice the space up to the largest possible
+        size, 1032 times the size of the stream, and only then treats <code>TooSmall</code> as invalid. Its contract, unlike that one, is exact:
+        it returns the same as the reference decoder.
+      </Fragment>) : (<Fragment>
+        Y el programa de línea de comandos del ejemplo lo compensa: reintenta con el doble de lugar hasta el máximo
+        posible, 1032 veces el tamaño del flujo, y recién ahí trata <code>TooSmall</code> como inválido. Su contrato sí
+        es exacto: devuelve lo mismo que el decodificador de referencia.
+      </Fragment>)}
     </p>
   </div>
-  <CodePanel label="Rattle · decode del programa decompress" tone="proof" code={cliDecode} highlight={['ensures']} />
-  <p class="source"><a href={snippetSource('zlib-cli-decode')}>Fuente: examples/zlib/decompress/src/main.rt</a></p>
+  <CodePanel label={t('Rattle · decode del programa decompress', "Rattle · the decompress program's decode")} tone="proof" code={cliDecode} highlight={['ensures']} />
+  <p class="source"><a href={snippetSource('zlib-cli-decode')}>{t('Fuente', 'Source')}: examples/zlib/decompress/src/main.rt</a></p>
   <p class="prose">
-    La lección: la demostración garantiza exactamente lo que dice el contrato, ni más ni menos. Leer contratos sigue
-    siendo trabajo tuyo, y un contrato puede decir menos de lo que parece (<a href={threat(56)}>THREAT_MODEL</a>).
+    {locale === 'en' ? (<Fragment>
+      The lesson: the proof guarantees exactly what the contract says, no more and no less. Reading contracts is still your
+      job, and a contract can say less than it appears to (<a href={threat(56)}>THREAT_MODEL</a>).
+    </Fragment>) : (<Fragment>
+      La lección: la demostración garantiza exactamente lo que dice el contrato, ni más ni menos. Leer contratos sigue
+      siendo trabajo tuyo, y un contrato puede decir menos de lo que parece (<a href={threat(56)}>THREAT_MODEL</a>).
+    </Fragment>)}
   </p>
 
-  <h3 class="h3">Quedarse sin memoria cumple cualquier contrato</h3>
+  <h3 class="h3">{t('Quedarse sin memoria cumple cualquier contrato', 'Running out of memory meets any contract')}</h3>
   <p class="prose">
-    Un programa que aborta por falta de memoria o de stack nunca devuelve un resultado, así que no viola ningún
-    <Term id="ensures"><code>ensures</code></Term>. El repo de Rattle lo muestra con <code>solve</code>, un programa hermano del
-    ejemplo de la raíz que lee tres números y escribe una raíz: una versión que no lee nada y solo agota la memoria
-    verifica con el mismo contrato (<a href={rattleSource('rattle/tests/programs/variants.sh', 198, 232)}>variants.sh</a>).
-    El modelo de amenazas agrega que ese cuerpo cumpliría cualquier <code>ensures</code>, incluso marcado como
-    <Term id="total"><code>#[total]</code></Term> (<a href={details(27)}>THREAT_MODEL_DETAILS</a>). Lo único que un contrato
-    puede descartar es quedarse sin heap, con un límite especial; quedarse sin stack, nunca
-    (<a href={rattleSource('rattle/docs/GUIDE.md', 106)}>guía</a>). Para saber que un programa avanza, hay que correrlo
-    (<a href={threat(15)}>THREAT_MODEL</a>).
+    {locale === 'en' ? (<Fragment>
+      A program that aborts because it ran out of memory or stack never returns a result, so it doesn't violate any
+      <Term id="ensures"><code>ensures</code></Term>. Rattle's repo shows it with <code>solve</code>, a sibling of the root
+      example that reads three numbers and writes a root: a version that reads nothing and only runs out of memory verifies
+      with the same contract (<a href={rattleSource('rattle/tests/programs/variants.sh', 198, 232)}>variants.sh</a>). The
+      threat model adds that this body would meet any <code>ensures</code>, even marked as
+      <Term id="total"><code>#[total]</code></Term> (<a href={details(27)}>THREAT_MODEL_DETAILS</a>). The only thing a contract
+      can rule out is running out of heap, with a special limit; running out of stack, never
+      (<a href={rattleSource('rattle/docs/GUIDE.md', 106)}>guide</a>). To know that a program makes progress, you have to run
+      it (<a href={threat(15)}>THREAT_MODEL</a>).
+    </Fragment>) : (<Fragment>
+      Un programa que aborta por falta de memoria o de stack nunca devuelve un resultado, así que no viola ningún
+      <Term id="ensures"><code>ensures</code></Term>. El repo de Rattle lo muestra con <code>solve</code>, un programa hermano del
+      ejemplo de la raíz que lee tres números y escribe una raíz: una versión que no lee nada y solo agota la memoria
+      verifica con el mismo contrato (<a href={rattleSource('rattle/tests/programs/variants.sh', 198, 232)}>variants.sh</a>).
+      El modelo de amenazas agrega que ese cuerpo cumpliría cualquier <code>ensures</code>, incluso marcado como
+      <Term id="total"><code>#[total]</code></Term> (<a href={details(27)}>THREAT_MODEL_DETAILS</a>). Lo único que un contrato
+      puede descartar es quedarse sin heap, con un límite especial; quedarse sin stack, nunca
+      (<a href={rattleSource('rattle/docs/GUIDE.md', 106)}>guía</a>). Para saber que un programa avanza, hay que correrlo
+      (<a href={threat(15)}>THREAT_MODEL</a>).
+    </Fragment>)}
   </p>
 
-  <h3 class="h3">En qué se confía sin demostrarlo</h3>
+  <h3 class="h3">{t('En qué se confía sin demostrarlo', 'What is trusted without a proof')}</h3>
   <div class="trusted">
-    {trusted.map((t) => (
+    {trusted.map((item) => (
       <div class="trust">
-        <b><Rich text={t.title} /></b>
-        <span><Rich text={t.text} /></span>
+        <b><Rich text={item.title} /></b>
+        <span><Rich text={item.text} /></span>
         <span class="srcs">
-          {t.sources.map((source, i) => (
-            <a class="src" href={source.href} aria-label={i === 0 ? `Fuente: ${plainText(t.title)}` : undefined}>{source.label}</a>
+          {item.sources.map((source, i) => (
+            <a class="src" href={source.href} aria-label={i === 0 ? `${t('Fuente', 'Source')}: ${plainText(item.title)}` : undefined}>{source.label}</a>
           ))}
         </span>
       </div>
     ))}
   </div>
   <p class="source">
-    Es el resumen del <a href={rattleSource('rattle/docs/THREAT_MODEL.md', 19, 29)}>modelo de amenazas</a>, que también lista los agujeros conocidos.
-    La lista completa está en <a href={rattleSource('rattle/docs/THREAT_MODEL_DETAILS.md')}>sus detalles</a>.
+    {locale === 'en' ? (<Fragment>
+      This is the summary of the <a href={rattleSource('rattle/docs/THREAT_MODEL.md', 19, 29)}>threat model</a>, which also lists the known holes.
+      The full list is in <a href={rattleSource('rattle/docs/THREAT_MODEL_DETAILS.md')}>its details</a>.
+    </Fragment>) : (<Fragment>
+      Es el resumen del <a href={rattleSource('rattle/docs/THREAT_MODEL.md', 19, 29)}>modelo de amenazas</a>, que también lista los agujeros conocidos.
+      La lista completa está en <a href={rattleSource('rattle/docs/THREAT_MODEL_DETAILS.md')}>sus detalles</a>.
+    </Fragment>)}
   </p>
   <p class="prose closing">
-    Rattle es una vista previa de investigación, sin auditoría de seguridad
-    (<a href={rattleSource('README.md', 3, 6)}>README</a>), y sus autores piden no usarla en producción
-    (<a href={rattleSource('README.md', 72)}>README</a>). Lo que muestra es hacia dónde va la idea: que el código que
-    escriben los modelos venga con una demostración que una máquina puede chequear
-    (<a href={rattleSource('README.md', 14)}>README</a>).
+    {locale === 'en' ? (<Fragment>
+      Rattle is a research preview without a security audit (<a href={rattleSource('README.md', 3, 6)}>README</a>), and its
+      authors ask you not to use it in production (<a href={rattleSource('README.md', 72)}>README</a>). What it shows is where
+      the idea is heading: that the code models write comes with a proof that a machine can check
+      (<a href={rattleSource('README.md', 14)}>README</a>).
+    </Fragment>) : (<Fragment>
+      Rattle es una vista previa de investigación, sin auditoría de seguridad
+      (<a href={rattleSource('README.md', 3, 6)}>README</a>), y sus autores piden no usarla en producción
+      (<a href={rattleSource('README.md', 72)}>README</a>). Lo que muestra es hacia dónde va la idea: que el código que
+      escriben los modelos venga con una demostración que una máquina puede chequear
+      (<a href={rattleSource('README.md', 14)}>README</a>).
+    </Fragment>)}
   </p>
 </section>
 <style>

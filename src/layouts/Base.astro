@@ -8,56 +8,112 @@ import '@fontsource/inter/latin-600.css';
 import '@fontsource/jetbrains-mono/latin-400.css';
 import '@fontsource/jetbrains-mono/latin-600.css';
 import '../styles/global.css';
+import { CHOICE_KEY, CHOICE_PARAM, shouldShowEnglish } from '../lib/language-choice';
+import { toLocale, translator } from '../lib/locale';
+
 interface Props { title: string; description: string }
 const { title, description } = Astro.props;
+const locale = toLocale(Astro.currentLocale);
+const t = translator(locale);
 /** URL absoluta de un archivo del sitio: las redes no resuelven rutas relativas. */
 const absolute = (path: string) => new URL(`${import.meta.env.BASE_URL}/${path}`.replace('//', '/'), Astro.site);
-const pageUrl = absolute('');
+const urls = { es: absolute(''), en: absolute('en/') };
+const pageUrl = urls[locale];
+// El link a la versión en español pide el idioma en la URL: sin eso, a un navegador en inglés
+// que no deja guardar la elección lo devolveríamos a la versión en inglés.
+const other = t(
+  { lang: 'en', href: urls.en.pathname, label: 'English' },
+  { lang: 'es', href: `${urls.es.pathname}?${CHOICE_PARAM}=es`, label: 'Español' },
+);
+// Corre antes de dibujar la página, solo en la versión en español. Quien abre un link a /en/ se queda ahí.
+const redirect = `(() => {
+  const params = new URLSearchParams(location.search);
+  const asked = params.get(${JSON.stringify(CHOICE_PARAM)});
+  let saved = null;
+  try { saved = localStorage.getItem(${JSON.stringify(CHOICE_KEY)}); } catch { /* sin almacenamiento, decide el navegador */ }
+  const shouldShowEnglish = ${shouldShowEnglish.toString()};
+  if (!shouldShowEnglish({ asked, saved, languages: navigator.languages ?? [navigator.language], userAgent: navigator.userAgent })) return;
+  params.delete(${JSON.stringify(CHOICE_PARAM)});
+  const query = params.toString();
+  location.replace(${JSON.stringify(urls.en.pathname)} + (query && '?' + query) + location.hash);
+})();`;
 const nav = [
-  ['#niveles', '00 cómo funciona'],
-  ['#raiz', '01 raíz'],
+  ['#niveles', t('00 cómo funciona', '00 how it works')],
+  ['#raiz', t('01 raíz', '01 root')],
   ['#zlib', '02 zlib'],
-  ['#limites', '03 límites'],
-  ['https://github.com/MrPackard/Rattle-visual', 'código ↗'],
+  ['#limites', t('03 límites', '03 limits')],
+  ['https://github.com/MrPackard/Rattle-visual', t('código ↗', 'code ↗')],
 ];
 ---
 <!doctype html>
-<html lang="es">
+<html lang={locale}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {locale === 'es' && <script is:inline set:html={redirect} />}
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={pageUrl} />
+    <link rel="alternate" hreflang="es" href={urls.es} />
+    <link rel="alternate" hreflang="en" href={urls.en} />
+    <link rel="alternate" hreflang="x-default" href={urls.es} />
     <link rel="icon" type="image/svg+xml" href={absolute('favicon.svg').pathname} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta name="theme-color" content="#0a0a0b" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content={pageUrl} />
-    <meta property="og:locale" content="es_AR" />
-    <meta property="og:image" content={absolute('og.png')} />
-    <meta property="og:image:alt" content="Rattle, explicado. Un test prueba algunos casos. Una demostración, todos." />
+    <meta property="og:locale" content={t('es_AR', 'en_US')} />
+    <meta property="og:locale:alternate" content={t('en_US', 'es_AR')} />
+    <meta property="og:image" content={absolute(t('og.png', 'og-en.png'))} />
+    <meta property="og:image:alt" content={t('Rattle, explicado. Un test prueba algunos casos. Una demostración, todos.', 'Rattle, explained. A test checks some cases. A proof covers them all.')} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="627" />
     <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body>
-    <nav class="wrap nav" aria-label="Secciones">
-      <a class="brand" href="#top">RATTLE<span>/</span>explicado</a>
+    <nav class="wrap nav" aria-label={t('Secciones', 'Sections')}>
+      <a class="brand" href="#top">RATTLE<span>/</span>{t('explicado', 'explained')}</a>
       <div class="links">
         {nav.map(([href, label]) => <a href={href}>{label}</a>)}
+        <a class="lang" href={other.href} hreflang={other.lang} lang={other.lang} data-lang={other.lang}>{other.label}</a>
       </div>
     </nav>
     <main id="top">
       <slot />
     </main>
     <footer class="wrap footer">
-      Proyecto independiente, sin relación con Anthropic. Rattle es una vista previa de investigación, no auditada ni
-      pensada para producción. Los fragmentos de Rattle se copian sin cambios de
-      <a href="https://github.com/anthropics/rattle">anthropics/rattle</a> (Apache 2.0); ver <a href="https://github.com/MrPackard/Rattle-visual/blob/main/NOTICE">NOTICE</a>.
-      El código de esta página y cómo se verifica están en <a href="https://github.com/MrPackard/Rattle-visual">GitHub</a>.
+      {locale === 'en' ? (<Fragment>
+        Independent project, not affiliated with Anthropic. Rattle is a research preview, not audited and not meant for
+        production. The Rattle snippets are copied unchanged from
+        <a href="https://github.com/anthropics/rattle">anthropics/rattle</a> (Apache 2.0); see <a href="https://github.com/MrPackard/Rattle-visual/blob/main/NOTICE">NOTICE</a>.
+        This page's code, and how it is checked, are on <a href="https://github.com/MrPackard/Rattle-visual">GitHub</a>.
+      </Fragment>) : (<Fragment>
+        Proyecto independiente, sin relación con Anthropic. Rattle es una vista previa de investigación, no auditada ni
+        pensada para producción. Los fragmentos de Rattle se copian sin cambios de
+        <a href="https://github.com/anthropics/rattle">anthropics/rattle</a> (Apache 2.0); ver <a href="https://github.com/MrPackard/Rattle-visual/blob/main/NOTICE">NOTICE</a>.
+        El código de esta página y cómo se verifica están en <a href="https://github.com/MrPackard/Rattle-visual">GitHub</a>.
+      </Fragment>)}
     </footer>
+    <script>
+      import { CHOICE_KEY, CHOICE_PARAM } from '../lib/language-choice';
+
+      const link = document.querySelector<HTMLAnchorElement>('a[data-lang]');
+      link?.addEventListener('click', () => {
+        try {
+          localStorage.setItem(CHOICE_KEY, link.dataset.lang!);
+        } catch {
+          // Sin almacenamiento la elección vale para esta visita: el link ya lleva el idioma.
+        }
+        // Lleva la sección y el caso que la persona estaba viendo (?a=&b=&c=).
+        const url = new URL(link.href);
+        new URLSearchParams(location.search).forEach((value, name) => {
+          if (name !== CHOICE_PARAM) url.searchParams.set(name, value);
+        });
+        url.hash = location.hash;
+        link.href = url.href;
+      });
+    </script>
   </body>
 </html>
 <style>
@@ -67,6 +123,7 @@ const nav = [
   .links { display: flex; flex-wrap: wrap; gap: 8px 24px; font: 14px var(--mono); }
   .links a { color: var(--muted); text-decoration: none; }
   .links a:hover { color: var(--proof); }
+  .links .lang { color: var(--fg); border-bottom: 1px solid var(--line-strong); }
   .footer { padding-top: 32px; padding-bottom: 64px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
   .footer a { color: var(--muted); }
 </style>

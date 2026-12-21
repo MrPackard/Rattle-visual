@@ -1,24 +1,37 @@
 ---
 import Term from './Term.astro';
 import { rattleSource } from '../lib/sources';
+import { toLocale, translator } from '../lib/locale';
+
+const locale = toLocale(Astro.currentLocale);
+const t = translator(locale);
 ---
 <header class="wrap hero">
   <div class="text">
-    <p class="eyebrow">LENGUAJE TIPO RUST · CONTRATOS DEMOSTRADOS · HASTA EL EJECUTABLE</p>
-    <h1>Un test prueba algunos casos.<br /><span>Una demostración, todos.</span></h1>
+    <p class="eyebrow">{t('LENGUAJE TIPO RUST · CONTRATOS DEMOSTRADOS · HASTA EL EJECUTABLE', 'RUST-LIKE LANGUAGE · PROVEN CONTRACTS · DOWN TO THE EXECUTABLE')}</p>
+    <h1>{locale === 'en' ? (<Fragment>A test checks some cases.<br /><span>A proof covers them all.</span></Fragment>) : (<Fragment>Un test prueba algunos casos.<br /><span>Una demostración, todos.</span></Fragment>)}</h1>
     <p class="intro">
-      <a href={rattleSource('README.md')}>Rattle</a> es el lenguaje de investigación de Anthropic donde cada función
-      puede declarar qué exige y qué garantiza, y el build no da un ejecutable verificado hasta que el
-      <Term id="verificador">verificador</Term> chequea las <Term id="demostracion">demostraciones</Term>. Las de
-      rutina las resuelve el compilador; el resto lo escribe alguien: una persona, una
-      <Term id="tactica">táctica</Term> o un modelo (<a href={rattleSource('rattle/README.md', 7)}>README de rattle/</a>,
-      <a href={rattleSource('README.md', 14)}>README</a>). Tres ejemplos para tocar, comparados con Rust y TypeScript.
+      {locale === 'en' ? (<Fragment>
+        <a href={rattleSource('README.md')}>Rattle</a> is Anthropic's research language where each function can declare what
+        it requires and what it guarantees, and the build doesn't give you a verified executable until the
+        <Term id="verificador">checker</Term> has checked the <Term id="demostracion">proofs</Term>. The compiler handles
+        the routine ones; the rest are written by someone: a person, a <Term id="tactica">tactic</Term> or a model
+        (<a href={rattleSource('rattle/README.md', 7)}>rattle/ README</a>,
+        <a href={rattleSource('README.md', 14)}>README</a>). Three hands-on examples, compared with Rust and TypeScript.
+      </Fragment>) : (<Fragment>
+        <a href={rattleSource('README.md')}>Rattle</a> es el lenguaje de investigación de Anthropic donde cada función
+        puede declarar qué exige y qué garantiza, y el build no da un ejecutable verificado hasta que el
+        <Term id="verificador">verificador</Term> chequea las <Term id="demostracion">demostraciones</Term>. Las de
+        rutina las resuelve el compilador; el resto lo escribe alguien: una persona, una
+        <Term id="tactica">táctica</Term> o un modelo (<a href={rattleSource('rattle/README.md', 7)}>README de rattle/</a>,
+        <a href={rattleSource('README.md', 14)}>README</a>). Tres ejemplos para tocar, comparados con Rust y TypeScript.
+      </Fragment>)}
     </p>
-    <ul class="legend" role="list" aria-label="Cómo leer esta página">
-      <li><span class="sw ok" aria-hidden="true"></span>Verde: demostrado, o se cumple</li>
-      <li><span class="sw no" aria-hidden="true"></span>Naranja: falla</li>
-      <li><span class="sw trust" aria-hidden="true"></span>Punteado: se confía, sin demostrar</li>
-      <li><span class="word">Palabra subrayada</span>: tocala y te la explica</li>
+    <ul class="legend" role="list" aria-label={t('Cómo leer esta página', 'How to read this page')}>
+      <li><span class="sw ok" aria-hidden="true"></span>{t('Verde: demostrado, o se cumple', 'Green: proven, or it holds')}</li>
+      <li><span class="sw no" aria-hidden="true"></span>{t('Naranja: falla', 'Orange: it fails')}</li>
+      <li><span class="sw trust" aria-hidden="true"></span>{t('Punteado: se confía, sin demostrar', 'Dashed: trusted, not proven')}</li>
+      <li>{locale === 'en' ? (<Fragment><span class="word">Underlined word</span>: tap it to see what it means</Fragment>) : (<Fragment><span class="word">Palabra subrayada</span>: tocala y te la explica</Fragment>)}</li>
     </ul>
   </div>
   <div class="forall" aria-hidden="true">

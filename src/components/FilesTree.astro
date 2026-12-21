@@ -11,6 +11,10 @@ import buildCode from '../../snippets/rattle/quadratic-build.bazel?raw';
 import rootCode from '../../snippets/rattle/quadratic-root.rt?raw';
 import specsCode from '../../snippets/rattle/quadratic-specs.antt?raw';
 import proofCode from '../../snippets/rattle/quadratic-proof-root.antt?raw';
+import { toLocale, translator } from '../lib/locale';
+
+const locale = toLocale(Astro.currentLocale);
+const t = translator(locale);
 
 const PEEKS: Record<string, string> = {
   'quadratic-build': buildCode,
@@ -27,12 +31,12 @@ const longest = Math.max(...CRATE_FILES.map((f) => f.lines));
 const yours = totalLines('you');
 const machine = totalLines('machine');
 const first = 'src/lib.rt';
-const READER = { you: 'Lo leés vos', machine: 'Lo chequea AnTT' } as const;
+const READER = { you: t('Lo leés vos', 'You read it'), machine: t('Lo chequea AnTT', 'AnTT checks it') } as const;
 ---
 <div class="widget files">
-  <p class="widget-label">Los archivos del ejemplo: qué leés vos y qué chequea la máquina</p>
+  <p class="widget-label">{t('Los archivos del ejemplo: qué leés vos y qué chequea la máquina', "The example's files: what you read and what the machine checks")}</p>
   <div class="cols">
-    <ul class="tree" role="list" aria-label="Archivos del crate roots">
+    <ul class="tree" role="list" aria-label={t('Archivos del crate roots', 'Files of the roots crate')}>
       <li class="dir">quadratic/roots/</li>
       {CRATE_FILES.map((f) => (
         <li class:list={['row', { nested: f.path.startsWith('proofs/') }]}>
@@ -53,34 +57,44 @@ const READER = { you: 'Lo leés vos', machine: 'Lo chequea AnTT' } as const;
             <code class="name">{f.path}</code>
             <span class:list={['tag', f.reader === 'you' ? 'yours' : 'proved']}>{READER[f.reader]}</span>
           </div>
-          <p>{f.role}</p>
+          <p>{f.role[locale]}</p>
           {f.snippet ? (
             <CodeLines
-              label={`Líneas ${peek(f.snippet).lines.join(' a ')} de ${f.lines}`}
+              label={t(`Líneas ${peek(f.snippet).lines.join(' a ')} de ${f.lines}`, `Lines ${peek(f.snippet).lines.join(' to ')} of ${f.lines}`)}
               code={peek(f.snippet).code}
               maxHeight={250}
             />
           ) : (
-            <p class="quiet">Este no tiene vista previa acá. Está completo en el repo oficial.</p>
+            <p class="quiet">{t('Este no tiene vista previa acá. Está completo en el repo oficial.', "This one has no preview here. It's complete in the official repo.")}</p>
           )}
-          <p class="source"><a href={f.href}>Abrir {f.path} en el repo de Rattle</a></p>
+          <p class="source"><a href={f.href}>{t(`Abrir ${f.path} en el repo de Rattle`, `Open ${f.path} in Rattle's repo`)}</a></p>
         </article>
       ))}
     </div>
   </div>
 
-  <div class="totals" role="img" aria-label={`${yours} líneas para leer, ${machine} líneas de demostraciones que chequea AnTT`}>
-    <div class="total you" style={`flex-grow: ${yours}`}><b>{yours}</b> líneas<br />las leés vos</div>
-    <div class="total machine" style={`flex-grow: ${machine}`}><b>{machine}</b> líneas de demostraciones<br />las chequea AnTT</div>
+  <div class="totals" role="img" aria-label={t(`${yours} líneas para leer, ${machine} líneas de demostraciones que chequea AnTT`, `${yours} lines to read, ${machine} lines of proofs that AnTT checks`)}>
+    <div class="total you" style={`flex-grow: ${yours}`}><b>{yours}</b> {locale === 'en' ? (<Fragment>lines<br />you read</Fragment>) : (<Fragment>líneas<br />las leés vos</Fragment>)}</div>
+    <div class="total machine" style={`flex-grow: ${machine}`}><b>{machine}</b> {locale === 'en' ? (<Fragment>lines of proofs<br />AnTT checks</Fragment>) : (<Fragment>líneas de demostraciones<br />las chequea AnTT</Fragment>)}</div>
   </div>
   <p class="footnote">
-    Para saber qué promete un crate alcanza con leer sus contratos, su <Term id="specs"><code>specs/</code></Term>, las definiciones que
-    importan y su archivo de <Term id="bazel">Bazel</Term>, porque las demostraciones las chequea AnTT
-    (<a href={rattleSource('rattle/docs/GUIDE.md', 9, 17)}>guía</a>). Acá <code>specs/</code> importa definiciones de
-    afuera (<a href={rattleSource('rattle/tests/programs/quadratic/roots/specs/Lib.antt', 6, 12)}>líneas 6 a 12</a>):
-    la aritmética IEEE de la lógica de Rattle, sus enteros y la biblioteca de AnTT
-    (<a href={rattleSource('rattle/logic/floats/antt-project.json', 4, 10)}>dónde vive cada paquete</a>). Eso también
-    es parte de lo que el contrato dice. Las demostraciones no hace falta leerlas, pero alguien las tuvo que escribir.
+    {locale === 'en' ? (<Fragment>
+      To know what a crate promises, you only need to read its contracts, its <Term id="specs"><code>specs/</code></Term>,
+      the definitions that they import and its <Term id="bazel">Bazel</Term> file, because AnTT checks the proofs
+      (<a href={rattleSource('rattle/docs/GUIDE.md', 9, 17)}>guide</a>). Here <code>specs/</code> imports definitions from
+      elsewhere (<a href={rattleSource('rattle/tests/programs/quadratic/roots/specs/Lib.antt', 6, 12)}>lines 6 to 12</a>):
+      the IEEE arithmetic from Rattle's logic, its integers and AnTT's library
+      (<a href={rattleSource('rattle/logic/floats/antt-project.json', 4, 10)}>where each package lives</a>). That is also
+      part of what the contract says. You don't need to read the proofs, but someone had to write them.
+    </Fragment>) : (<Fragment>
+      Para saber qué promete un crate alcanza con leer sus contratos, su <Term id="specs"><code>specs/</code></Term>, las definiciones que
+      importan y su archivo de <Term id="bazel">Bazel</Term>, porque las demostraciones las chequea AnTT
+      (<a href={rattleSource('rattle/docs/GUIDE.md', 9, 17)}>guía</a>). Acá <code>specs/</code> importa definiciones de
+      afuera (<a href={rattleSource('rattle/tests/programs/quadratic/roots/specs/Lib.antt', 6, 12)}>líneas 6 a 12</a>):
+      la aritmética IEEE de la lógica de Rattle, sus enteros y la biblioteca de AnTT
+      (<a href={rattleSource('rattle/logic/floats/antt-project.json', 4, 10)}>dónde vive cada paquete</a>). Eso también
+      es parte de lo que el contrato dice. Las demostraciones no hace falta leerlas, pero alguien las tuvo que escribir.
+    </Fragment>)}
   </p>
 </div>
 

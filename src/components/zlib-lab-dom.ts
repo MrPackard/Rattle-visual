@@ -1,11 +1,15 @@
 // El cableado del laboratorio de bytes (ZlibLab.astro): lee el texto, arma el flujo, deja
 // cambiar bits y pinta cada paso. No calcula nada: las cuentas y los textos salen de
 // src/lib/zlib-*.ts, que tienen tests.
+import { toLocale, translator } from '../lib/locale';
 import { decode, decodeReport, type DecodeFailure, type DecodeReport } from '../lib/zlib-decode';
 import { sameBytes, storedStream, toHex, type HeaderChecks } from '../lib/zlib-format';
 import { checkClauses, decodeLines, flipBits, headerSums, stepStates, toggled, zoneOf, type StepState, type StepStates, type Zone } from '../lib/zlib-lab';
 import { canCompress, deflate } from '../lib/zlib-streams';
 import { bodyText, checksumText, clauseDetails, decodedText, plural, resultText, sizesText, summaryText } from '../lib/zlib-words';
+
+const locale = toLocale(document.documentElement.lang);
+const t = translator(locale);
 
 type Mode = 'deflate' | 'stored';
 
@@ -17,10 +21,10 @@ interface LabState {
 }
 
 const SYMBOL: Record<StepState, string> = { ok: '✓', bad: '✗', skipped: '–' };
-const WORD: Record<StepState, string> = { ok: 'pasa', bad: 'falla', skipped: 'no se llega' };
+const WORD: Record<StepState, string> = { ok: t('pasa', 'passes'), bad: t('falla', 'fails'), skipped: t('no se llega', 'not reached') };
 const STEPS = ['header', 'body', 'checksum', 'result'] as const;
 const ZONE_STEP: Record<Zone, 'header' | 'body' | 'checksum'> = { header: 'header', body: 'body', trailer: 'checksum' };
-const ZONE_NAME: Record<Zone, string> = { header: 'Encabezado', body: 'Cuerpo', trailer: 'Checksum' };
+const ZONE_NAME: Record<Zone, string> = { header: t('Encabezado', 'Header'), body: t('Cuerpo', 'Body'), trailer: 'Checksum' };
 /** La línea de `is_header` que tiene las cuatro condiciones, en el fragmento registrado. */
 const CONDITIONS_LINE = 5;
 
@@ -67,23 +71,23 @@ function renderHeader(lab: HTMLElement, stream: Uint8Array, header: HeaderChecks
 function renderSteps(lab: HTMLElement, report: DecodeReport, states: StepStates, isYours: boolean): void {
   for (const step of STEPS) setState(find(lab, `[data-step="${step}"]`), states[step]);
   for (const zone of lab.querySelectorAll<HTMLElement>('.zone')) zone.dataset.state = states[ZONE_STEP[zone.dataset.zone as Zone]];
-  find(lab, '[data-step="body"] [data-out="text"]').textContent = bodyText(states.body, report.data, isYours);
-  find(lab, '[data-step="checksum"] [data-out="text"]').textContent = checksumText(states.checksum, report.checksum);
+  find(lab, '[data-step="body"] [data-out="text"]').textContent = bodyText(states.body, report.data, isYours, locale);
+  find(lab, '[data-step="checksum"] [data-out="text"]').textContent = checksumText(states.checksum, report.checksum, locale);
 }
 
 function renderResult(lab: HTMLElement, report: DecodeReport, isYours: boolean, isChanged: boolean): void {
   const decoded = report.failedAt === null ? report.data : null;
   const box = find(lab, '[data-out="decoded"]');
   find(lab, '[data-out="verdict"]').textContent = decoded ? 'Some' : 'None';
-  find(lab, '[data-step="result"] [data-out="text"]').textContent = resultText(decoded !== null, isYours, isChanged);
+  find(lab, '[data-step="result"] [data-out="text"]').textContent = resultText(decoded !== null, isYours, isChanged, locale);
   box.hidden = decoded === null;
-  box.textContent = decoded ? decodedText(decoded, isYours) : '';
+  box.textContent = decoded ? decodedText(decoded, isYours, locale) : '';
 }
 
 /** Las tres cláusulas de `compress` y las barras de tamaño: dependen del flujo tal como salió, no de los cambios. */
 function renderClauses(lab: HTMLElement, state: LabState): void {
   const checks = checkClauses(state.data, state.original, decode(state.original));
-  const details = clauseDetails(checks, state.original);
+  const details = clauseDetails(checks, state.original, locale);
   for (const item of lab.querySelectorAll<HTMLElement>('[data-clause]')) {
     const id = item.dataset.clause as keyof typeof details;
     setState(item, checks[id] ? 'ok' : 'bad');
@@ -96,7 +100,7 @@ function renderClauses(lab: HTMLElement, state: LabState): void {
     find(row, '.fill').style.setProperty('--f', String(size / largest));
     find(row, '.num').textContent = plural(size);
   }
-  find(lab, '[data-out="sizes"]').setAttribute('aria-label', sizesText(sizes.text, sizes.stream, sizes.bound));
+  find(lab, '[data-out="sizes"]').setAttribute('aria-label', sizesText(sizes.text, sizes.stream, sizes.bound, locale));
 }
 
 /** Un botón por byte, repartidos en las tres zonas. Se llama cuando hay un flujo nuevo. */
@@ -119,7 +123,7 @@ function paintBytes(lab: HTMLElement, current: Uint8Array, flipped: ReadonlySet<
     const value = toHex(current[index]);
     button.textContent = value;
     button.setAttribute('aria-pressed', String(flipped.has(index)));
-    button.setAttribute('aria-label', `${ZONE_NAME[zoneOf(index, current.length)]}, byte ${index + 1} de ${current.length}: ${value}`);
+    button.setAttribute('aria-label', `${ZONE_NAME[zoneOf(index, current.length)]}, byte ${index + 1} ${t('de', 'of')} ${current.length}: ${value}`);
   }
 }
 
@@ -135,7 +139,7 @@ function showDecoding(lab: HTMLElement, state: LabState): void {
   renderResult(lab, report, isYours, isChanged);
   lightLines(lab, report.failedAt);
   find(lab, '[data-action="restore"]').setAttribute('aria-disabled', String(!isChanged));
-  find(lab, '[data-out="summary"]').textContent = summaryText(report.failedAt, state.flipped.size);
+  find(lab, '[data-out="summary"]').textContent = summaryText(report.failedAt, state.flipped.size, locale);
 }
 
 /** El flujo comprimido, o null si el zlib del navegador falla: quien llama muestra el aviso. */

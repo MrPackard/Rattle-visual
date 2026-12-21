@@ -2,6 +2,7 @@
 // chico a lo más grande que entra en un f64, con c fijo. Cada casilla es una entrada
 // real de root(a, b, c).
 import { formatFloat } from './floats';
+import { translator, type Locale, type Localized } from './locale';
 import { checkRequires, outcomeKind, traceRoot, type OutcomeKind } from './root-trace';
 
 /** El tercer coeficiente, fijo en todo el mapa. */
@@ -84,22 +85,24 @@ export function summarize(cells: readonly MapCell[]): MapSummary {
 /** Qué se ve de un punto: sin probar, probado (se ve qué devuelve) o con la vista de la demostración. */
 export type DotView = 'untested' | 'tested' | 'proof';
 
-const OUTCOME_WORDS: Record<OutcomeKind, string> = {
-  number: 'devuelve un número',
-  none: 'devuelve None: no hay raíz real',
-  infinite: 'devuelve infinito',
-  nan: 'devuelve NaN',
+const OUTCOME_WORDS: Record<OutcomeKind, Localized> = {
+  number: { es: 'devuelve un número', en: 'returns a number' },
+  none: { es: 'devuelve None: no hay raíz real', en: 'returns None: no real root' },
+  infinite: { es: 'devuelve infinito', en: 'returns infinity' },
+  nan: { es: 'devuelve NaN', en: 'returns NaN' },
 };
 
 /** El nombre de un punto para un lector de pantalla: dice lo mismo que muestra su color, y nada más. */
-export function dotLabel(cell: Pick<MapCell, 'a' | 'b' | 'outcome' | 'inContract'>, view: DotView): string {
+export function dotLabel(cell: Pick<MapCell, 'a' | 'b' | 'outcome' | 'inContract'>, view: DotView, locale: Locale): string {
+  const t = translator(locale);
+  const outcome = OUTCOME_WORDS[cell.outcome][locale];
   const where = `a = ${formatFloat(cell.a)}, b = ${formatFloat(cell.b)}`;
-  if (view === 'untested') return `${where}: sin probar`;
-  if (view === 'tested') return `${where}: probado, ${OUTCOME_WORDS[cell.outcome]}`;
-  const contract = cell.inContract ? 'dentro del contrato' : 'fuera del contrato';
+  if (view === 'untested') return `${where}: ${t('sin probar', 'not tested')}`;
+  if (view === 'tested') return `${where}: ${t('probado', 'tested')}, ${outcome}`;
+  const contract = cell.inContract ? t('dentro del contrato', 'inside the contract') : t('fuera del contrato', 'outside the contract');
   // En la vista de la demostración el color solo distingue el infinito de adentro y el NaN de afuera.
   const shown = (cell.inContract && cell.outcome === 'infinite') || (!cell.inContract && cell.outcome === 'nan');
-  return shown ? `${where}: ${contract}, ${OUTCOME_WORDS[cell.outcome]}` : `${where}: ${contract}`;
+  return shown ? `${where}: ${contract}, ${outcome}` : `${where}: ${contract}`;
 }
 
 /** A qué casilla lleva una tecla desde la casilla `index` de una grilla de `columns` columnas, o null si la tecla no mueve. */

@@ -1,9 +1,13 @@
 ---
+import { toLocale, translator } from '../lib/locale';
+
+const locale = toLocale(Astro.currentLocale);
+const t = translator(locale);
 // Para cada enfoque, en qué momento te enterás del error.
 interface Row { who: string; stage: 0 | 1 | 2; note: string; tone: 'ok' | 'bad' | 'plain' }
 interface Props { rows: Row[] }
 const { rows } = Astro.props;
-const stages = ['Al compilar', 'Al testear', 'En producción'];
+const stages = [t('Al compilar', 'At build time'), t('Al testear', 'In tests'), t('En producción', 'In production')];
 ---
 <ul class="cards" role="list">
   {rows.map((r) => (
@@ -16,10 +20,10 @@ const stages = ['Al compilar', 'Al testear', 'En producción'];
 </ul>
 <div class="scroll">
   <table class="t">
-    <caption class="visually-hidden">Cuándo te enterás del error con cada enfoque</caption>
+    <caption class="visually-hidden">{t('Cuándo te enterás del error con cada enfoque', 'When you find out about the bug with each approach')}</caption>
     <thead>
       <tr>
-        <th scope="col" style="width: 28%">Enfoque</th>
+        <th scope="col" style="width: 28%">{t('Enfoque', 'Approach')}</th>
         {stages.map((s) => <th scope="col" style="width: 24%">{s}</th>)}
       </tr>
     </thead>

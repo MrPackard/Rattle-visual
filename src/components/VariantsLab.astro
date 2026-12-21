@@ -7,6 +7,10 @@ import manifest from '../../snippets/manifest.json';
 import { rattleSource } from '../lib/sources';
 import { findVariant, parseVariants, type VariantCase } from '../lib/variants';
 import script from '../../snippets/rattle/quadratic-variants.sh?raw';
+import { toLocale, translator } from '../lib/locale';
+
+const locale = toLocale(Astro.currentLocale);
+const t = translator(locale);
 
 const SNIPPET = manifest.snippets.find((s) => s.id === 'quadratic-variants');
 if (!SNIPPET) throw new Error('Falta el fragmento quadratic-variants en el manifiesto');
@@ -17,51 +21,51 @@ const source = (c: VariantCase) =>
 /** Cada lugar del código, con sus cambios: el título es el del script y la explicación es nuestra. */
 const places = [
   {
-    where: 'El if que decide si hay raíz',
+    where: t('El if que decide si hay raíz', 'The if that decides whether there is a root'),
     options: [
       {
         title: 'naming the least discriminant',
-        why: 'Le pone nombre al cero y compara contra ese nombre. El dato que deja el if pasa a llamarse de otra forma, así que también hay que renombrarlo en la demostración: por eso son dos ediciones.',
+        why: t('Le pone nombre al cero y compara contra ese nombre. El dato que deja el if pasa a llamarse de otra forma, así que también hay que renombrarlo en la demostración: por eso son dos ediciones.', "It gives zero a name and compares against that name. The fact that the if leaves behind gets a different name, so it has to be renamed in the proof too: that's why there are two edits."),
       },
       {
         title: 'the square root of a number that may be negative',
-        why: 'Ahora el if solo descarta lo que es menor que −1. Un discriminante de −0.5 seguiría de largo hasta sqrt, y ya no se puede demostrar que no es negativo.',
+        why: t('Ahora el if solo descarta lo que es menor que −1. Un discriminante de −0.5 seguiría de largo hasta sqrt, y ya no se puede demostrar que no es negativo.', "Now the if only rules out what is less than −1. A discriminant of −0.5 would go straight through to sqrt, and it can no longer be proven that it isn't negative."),
       },
     ],
   },
   {
-    where: 'El chequeo de que a no es cero, en el programa que llama a root',
+    where: t('El chequeo de que a no es cero, en el programa que llama a root', "The check that a isn't zero, in the program that calls root"),
     options: [
-      { title: 'another test that a is not 0', why: 'Es la misma pregunta escrita de otra manera.' },
+      { title: 'another test that a is not 0', why: t('Es la misma pregunta escrita de otra manera.', "It's the same question written another way.") },
       {
         title: 'letting a be 0',
-        why: 'Saca el chequeo del código y su parte de la especificación. La llamada a root queda sin nadie que demuestre que a no es cero, y el build lo reclama.',
+        why: t('Saca el chequeo del código y su parte de la especificación. La llamada a root queda sin nadie que demuestre que a no es cero, y el build lo reclama.', "It removes the check from the code and its part of the specification. Nobody is left to prove that a isn't zero for the call to root, and the build complains."),
       },
     ],
   },
   {
-    where: 'El 4 de la fórmula, en la especificación',
+    where: t('El 4 de la fórmula, en la especificación', 'The 4 in the formula, in the specification'),
     options: [
-      { title: 'another spelling of 4 in the specs', why: 'El mismo 4, escrito con un paso intermedio.' },
+      { title: 'another spelling of 4 in the specs', why: t('El mismo 4, escrito con un paso intermedio.', 'The same 4, written with an intermediate step.') },
       {
         title: 'claiming b² - 2ac',
-        why: 'Deja el 4 escrito igual que el 2 (two) de la especificación. Diría b² − 2ac mientras el código calcula b² − 4ac, y la demostración ya no cierra.',
+        why: t('Deja el 4 escrito igual que el 2 (two) de la especificación. Diría b² − 2ac mientras el código calcula b² − 4ac, y la demostración ya no cierra.', "It makes the 4 the same as the specification's 2 (two). It would say b² − 2ac while the code computes b² − 4ac, and the proof no longer goes through."),
       },
     ],
   },
   {
-    where: 'El contrato del programa de prueba, que termina con el código 3',
+    where: t('El contrato del programa de prueba, que termina con el código 3', 'The contract of the test program, which exits with status 3'),
     options: [
-      { title: 'another spelling of its status', why: '1 + 2 es otra forma de escribir 3.' },
-      { title: 'claiming another status', why: 'El programa devuelve 3, y la demostración del repo prueba eso. Con 4 en el contrato, esa demostración ya no coincide con la cláusula.' },
+      { title: 'another spelling of its status', why: t('1 + 2 es otra forma de escribir 3.', '1 + 2 is another way to write 3.') },
+      { title: 'claiming another status', why: t('El programa devuelve 3, y la demostración del repo prueba eso. Con 4 en el contrato, esa demostración ya no coincide con la cláusula.', "The program returns 3, and the repo's proof proves that. With 4 in the contract, that proof no longer matches the clause.") },
     ],
   },
   {
-    where: 'La marca #[total] de las tres funciones del crate roots',
+    where: t('La marca #[total] de las tres funciones del crate roots', 'The #[total] attribute on the three functions of the roots crate'),
     options: [
       {
         title: "claiming to end, when its callees' contracts don't",
-        why: 'Con #[never_panics] las funciones prometen no entrar en pánico, pero ya no prometen terminar. El programa principal sigue siendo #[total] y las llama: le falta de dónde sacar que root termina.',
+        why: t('Con #[never_panics] las funciones prometen no entrar en pánico, pero ya no prometen terminar. El programa principal sigue siendo #[total] y las llama: le falta de dónde sacar que root termina.', 'With #[never_panics] the functions promise not to panic, but they no longer promise to terminate. The main program is still #[total] and calls them: it has nothing to show that root terminates.'),
       },
     ],
   },
@@ -73,12 +77,11 @@ const total = places.reduce((count, place) => count + place.options.length, 0);
 ---
 <div class="widget lab">
   <div class="head">
-    <p class="widget-label">Rompé el código: ¿sigue demostrando?</p>
-    <p class="score" aria-live="polite"><span data-out="right">0</span> de <span data-out="done">0</span> aciertos · {total} cambios</p>
+    <p class="widget-label">{t('Rompé el código: ¿sigue demostrando?', 'Break the code: does it still prove?')}</p>
+    <p class="score" aria-live="polite"><span data-out="right">0</span> {t('de', 'of')} <span data-out="done">0</span> {t('aciertos', 'right')} · {total} {t('cambios', 'changes')}</p>
   </div>
   <p class="intro">
-    El repo de Rattle cambia sus propios ejemplos a propósito y exige que cada cambio siga demostrando o deje de
-    hacerlo. Predecí cada uno antes de mirar.
+    {t('El repo de Rattle cambia sus propios ejemplos a propósito y exige que cada cambio siga demostrando o deje de hacerlo. Predecí cada uno antes de mirar.', "Rattle's repo changes its own examples on purpose and requires each change to still prove, or to stop proving. Predict each one before you look.")}
   </p>
 
   {places.map((place) => (
@@ -91,31 +94,31 @@ const total = places.reduce((count, place) => count + place.options.length, 0);
               {variant.edits.map((edit) => (
                 <div class="edit">
                   <span class="file">{edit.file}</span>
-                  <pre class="del"><span aria-hidden="true">− </span><span class="vh">antes: </span>{edit.before}</pre>
-                  <pre class="add"><span aria-hidden="true">+ </span><span class="vh">después: </span>{edit.after === '' ? '(se borra)' : edit.after}</pre>
+                  <pre class="del"><span aria-hidden="true">− </span><span class="vh">{t('antes', 'before')}: </span>{edit.before}</pre>
+                  <pre class="add"><span aria-hidden="true">+ </span><span class="vh">{t('después', 'after')}: </span>{edit.after === '' ? t('(se borra)', '(deleted)') : edit.after}</pre>
                 </div>
               ))}
             </div>
-            <div class="ask" role="group" aria-label="Tu predicción">
-              <button type="button" class="btn quiet" data-guess="proves" aria-pressed="false">Sigue demostrando</button>
-              <button type="button" class="btn quiet" data-guess="fails" aria-pressed="false">El build falla</button>
+            <div class="ask" role="group" aria-label={t('Tu predicción', 'Your prediction')}>
+              <button type="button" class="btn quiet" data-guess="proves" aria-pressed="false">{t('Sigue demostrando', 'Still proves')}</button>
+              <button type="button" class="btn quiet" data-guess="fails" aria-pressed="false">{t('El build falla', 'The build fails')}</button>
             </div>
             <div class="reveal" hidden>
               <p class="result">
                 <span class:list={['tag', variant.verdict === 'proves' ? 'proved' : 'breaks']}>
-                  {variant.verdict === 'proves' ? 'Sigue demostrando' : 'El build falla'}
+                  {variant.verdict === 'proves' ? t('Sigue demostrando', 'Still proves') : t('El build falla', 'The build fails')}
                 </span>
                 <span class="feedback" data-out="feedback"></span>
               </p>
               <p>{why}</p>
               {variant.reasons.length > 0 && (
                 <p class="reasons">
-                  El primer error tiene que contener:
+                  {t('El primer error tiene que contener:', 'The first error has to contain:')}
                   {variant.reasons.map((reason) => <code>{reason}</code>)}
                 </p>
               )}
               <p class="refs">
-                <a href={source(variant)}>variants.sh</a> · el script lo llama <q>{variant.title}</q>
+                <a href={source(variant)}>variants.sh</a> · {t('el script lo llama', 'the script calls it')} <q>{variant.title}</q>
               </p>
             </div>
           </article>
@@ -125,16 +128,29 @@ const total = places.reduce((count, place) => count + place.options.length, 0);
   ))}
 
   <p class="footnote">
-    Mostramos {total} de los {cases.length} casos que el script tiene para este ejemplo
-    (<a href={rattleSource(SNIPPET.source, SNIPPET.lines[0], SNIPPET.lines[1])}>todos</a>). Una variante muestra dónde
-    se traba una demostración, no que no exista otra
-    (<a href={rattleSource('rattle/tests/programs/README.md', 113)}>README</a>). Los cambios, los títulos en inglés y
-    los textos de error son del script; las explicaciones en castellano son nuestras. En TypeScript o en Rust, un
-    cambio equivalente compila sin aviso y puede llegar a producción si ningún test lo cubre.
+    {locale === 'en' ? (<Fragment>
+      We show {total} of the {cases.length} cases that the script has for this example
+      (<a href={rattleSource(SNIPPET.source, SNIPPET.lines[0], SNIPPET.lines[1])}>all of them</a>). A variant shows where a
+      proof gets stuck, not that there is none
+      (<a href={rattleSource('rattle/tests/programs/README.md', 113)}>README</a>). The changes, their titles and the error
+      texts come from the script; the explanations are ours. In TypeScript or Rust, an equivalent change compiles without a
+      warning and can reach production if no test covers it.
+    </Fragment>) : (<Fragment>
+      Mostramos {total} de los {cases.length} casos que el script tiene para este ejemplo
+      (<a href={rattleSource(SNIPPET.source, SNIPPET.lines[0], SNIPPET.lines[1])}>todos</a>). Una variante muestra dónde
+      se traba una demostración, no que no exista otra
+      (<a href={rattleSource('rattle/tests/programs/README.md', 113)}>README</a>). Los cambios, los títulos en inglés y
+      los textos de error son del script; las explicaciones en castellano son nuestras. En TypeScript o en Rust, un
+      cambio equivalente compila sin aviso y puede llegar a producción si ningún test lo cubre.
+    </Fragment>)}
   </p>
 </div>
 
 <script>
+  import { toLocale, translator } from '../lib/locale';
+
+  const t = translator(toLocale(document.documentElement.lang));
+
   for (const lab of document.querySelectorAll<HTMLElement>('.lab')) {
     const options = [...lab.querySelectorAll<HTMLElement>('.option')];
     const out = (name: string) => lab.querySelector<HTMLElement>(`.score [data-out="${name}"]`)!;
@@ -155,7 +171,7 @@ const total = places.reduce((count, place) => count + place.options.length, 0);
             other.setAttribute('aria-pressed', String(other === button));
             other.disabled = true;
           }
-          option.querySelector<HTMLElement>('[data-out="feedback"]')!.textContent = isRight ? 'Acertaste.' : 'Era al revés.';
+          option.querySelector<HTMLElement>('[data-out="feedback"]')!.textContent = isRight ? t('Acertaste.', 'You got it.') : t('Era al revés.', 'It was the other way around.');
           option.querySelector<HTMLElement>('.reveal')!.hidden = false;
           updateScore();
         });

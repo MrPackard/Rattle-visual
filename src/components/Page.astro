@@ -1,0 +1,30 @@
+---
+// La página entera. Las dos rutas (src/pages/index.astro y src/pages/en/index.astro) muestran
+// esto mismo: el idioma sale de la ruta.
+import Base from '../layouts/Base.astro';
+import Hero from './Hero.astro';
+import InputMap from './InputMap.astro';
+import Levels from './Levels.astro';
+import Raiz from '../sections/Raiz.astro';
+import Zlib from '../sections/Zlib.astro';
+import Limites from '../sections/Limites.astro';
+import Glossary from './Glossary.astro';
+import { toLocale, translator } from '../lib/locale';
+
+const t = translator(toLocale(Astro.currentLocale));
+---
+<Base
+  title={t('Rattle, explicado', 'Rattle, explained')}
+  description={t(
+    'Un test prueba algunos casos. Una demostración, todos. Rattle comparado con Rust y TypeScript.',
+    'A test checks some cases. A proof covers them all. Rattle compared with Rust and TypeScript.',
+  )}
+>
+  <Hero />
+  <InputMap />
+  <Levels />
+  <Raiz />
+  <Zlib />
+  <Limites />
+  <Glossary />
+</Base>

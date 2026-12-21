@@ -8,117 +8,168 @@ import decode from '../../snippets/rattle/zlib-decode.rt?raw';
 import compress from '../../snippets/rattle/zlib-compress.rt?raw';
 import roundTrip from '../../snippets/rattle/zlib-round-trip.rt?raw';
 import storedSize from '../../snippets/rattle/zlib-stored-size.rt?raw';
+import { toLocale, translator } from '../lib/locale';
+
+const locale = toLocale(Astro.currentLocale);
+const t = translator(locale);
 
 const readme = (line: number) => rattleSource('rattle/examples/zlib/README.md', line);
 const repo = 'https://github.com/MrPackard/Rattle-visual/blob/main';
 ---
 <section id="zlib" class="wrap section">
-  <SectionHead kicker="02 / ZLIB">Una especificación, tres implementaciones, un teorema</SectionHead>
+  <SectionHead kicker="02 / ZLIB">{t('Una especificación, tres implementaciones, un teorema', 'One specification, three implementations, one theorem')}</SectionHead>
   <p class="lead">
-    El repo de Rattle trae un compresor y descompresor <Term id="zlib">zlib</Term> demostrado hasta el ejecutable x86.
-    La especificación no es un documento: es un decodificador simple, y las tres implementaciones demuestran el mismo
-    contrato contra él.
+    {locale === 'en' ? (<Fragment>
+      Rattle's repo includes a <Term id="zlib">zlib</Term> compressor and decompressor proven down to the x86 executable. The
+      specification isn't a document: it's a simple decoder, and the three implementations prove the same contract against
+      it.
+    </Fragment>) : (<Fragment>
+      El repo de Rattle trae un compresor y descompresor <Term id="zlib">zlib</Term> demostrado hasta el ejecutable x86.
+      La especificación no es un documento: es un decodificador simple, y las tres implementaciones demuestran el mismo
+      contrato contra él.
+    </Fragment>)}
   </p>
 
   <div class="flow">
     <a class="card spec" href={readme(12)}>
-      <span class="k">ESPECIFICACIÓN</span>
-      <b>Decodificador de referencia</b>
-      <span>Unas 500 líneas de Rattle común que siguen los RFC del formato.</span>
+      <span class="k">{t('ESPECIFICACIÓN', 'SPECIFICATION')}</span>
+      <b>{t('Decodificador de referencia', 'Reference decoder')}</b>
+      <span>{t('Unas 500 líneas de Rattle común que siguen los RFC del formato.', 'About 500 lines of ordinary Rattle that follow the RFCs of the format.')}</span>
     </a>
     <span class="arrow" aria-hidden="true">→</span>
     <a class="impls" href={readme(3)}>
-      <span class="impl i1">Algoritmo de lean-zip</span>
-      <span class="impl i2">Algoritmo más rápido</span>
-      <span class="impl i3">Más rápido + ensamblador AVX-512</span>
+      <span class="impl i1">{t('Algoritmo de lean-zip', "lean-zip's algorithm")}</span>
+      <span class="impl i2">{t('Algoritmo más rápido', 'Faster algorithm')}</span>
+      <span class="impl i3">{t('Más rápido + ensamblador AVX-512', 'Faster + AVX-512 assembly')}</span>
     </a>
     <span class="arrow" aria-hidden="true">→</span>
     <a class="card theorem" href={readme(49)}>
-      <span class="k">MISMO TEOREMA</span>
-      <b>compress escribe un flujo que la referencia decodifica a la entrada. decompress escribe lo que da la referencia, si entra en el buffer.</b>
+      <span class="k">{t('MISMO TEOREMA', 'SAME THEOREM')}</span>
+      <b>{t('compress escribe un flujo que la referencia decodifica a la entrada. decompress escribe lo que da la referencia, si entra en el buffer.', 'compress writes a stream that the reference decodes to the input. decompress writes what the reference gives, if it fits in the buffer.')}</b>
     </a>
   </div>
 
-  <h3 class="h3">1. La especificación es código común</h3>
+  <h3 class="h3">{t('1. La especificación es código común', '1. The specification is ordinary code')}</h3>
   <p class="prose">
-    <code>decode</code> es Rattle normal. Su contrato dice que devuelve lo mismo que <code>twin.decode</code>, su
-    <Term id="twin">copia en AnTT</Term>, que es lo que usan los demás contratos
-    (<a href={readme(12)}>README de zlib</a>).
+    {locale === 'en' ? (<Fragment>
+      <code>decode</code> is normal Rattle. Its contract says that it returns the same as <code>twin.decode</code>, its
+      <Term id="twin">copy in AnTT</Term>, which is what the other contracts use (<a href={readme(12)}>zlib README</a>).
+    </Fragment>) : (<Fragment>
+      <code>decode</code> es Rattle normal. Su contrato dice que devuelve lo mismo que <code>twin.decode</code>, su
+      <Term id="twin">copia en AnTT</Term>, que es lo que usan los demás contratos
+      (<a href={readme(12)}>README de zlib</a>).
+    </Fragment>)}
   </p>
-  <CodePanel label="Rattle · decodificador de referencia" tone="proof" code={decode} highlight={['ensures']} />
-  <p class="source"><a href={snippetSource('zlib-decode')}>Fuente: examples/zlib/format/src/zlib.rt</a></p>
+  <CodePanel label={t('Rattle · decodificador de referencia', 'Rattle · reference decoder')} tone="proof" code={decode} highlight={['ensures']} />
+  <p class="source"><a href={snippetSource('zlib-decode')}>{t('Fuente', 'Source')}: examples/zlib/format/src/zlib.rt</a></p>
 
-  <h3 class="h3">2. El contrato del compresor</h3>
+  <h3 class="h3">{t('2. El contrato del compresor', "2. The compressor's contract")}</h3>
   <p class="prose">
-    La cláusula <code>decodes</code> promete que, sea cual sea la entrada y siempre que el
-    <Term id="buffer">buffer</Term> alcance para el peor caso (el <code>requires</code>), lo que
-    <code>compress</code> escribe vuelve a ser esa entrada al pasarlo por el decodificador de referencia. Incluso la
-    versión con <Term id="ensamblador">ensamblador</Term> AVX-512 está demostrada contra esta especificación
-    (<a href={readme(145)}>README</a>).
+    {locale === 'en' ? (<Fragment>
+      The <code>decodes</code> clause promises that, whatever the input and as long as the <Term id="buffer">buffer</Term> is
+      big enough for the worst case (the <code>requires</code>), what <code>compress</code> writes turns back into that input
+      when it goes through the reference decoder. Even the version with AVX-512 <Term id="ensamblador">assembly</Term> is
+      proven against this specification (<a href={readme(145)}>README</a>).
+    </Fragment>) : (<Fragment>
+      La cláusula <code>decodes</code> promete que, sea cual sea la entrada y siempre que el
+      <Term id="buffer">buffer</Term> alcance para el peor caso (el <code>requires</code>), lo que
+      <code>compress</code> escribe vuelve a ser esa entrada al pasarlo por el decodificador de referencia. Incluso la
+      versión con <Term id="ensamblador">ensamblador</Term> AVX-512 está demostrada contra esta especificación
+      (<a href={readme(145)}>README</a>).
+    </Fragment>)}
   </p>
   <CodePanel label="Rattle · compress" tone="proof" code={compress} highlight={['ensures decodes']} />
-  <p class="source"><a href={snippetSource('zlib-compress')}>Fuente: examples/zlib/zip/src/lib.rt</a></p>
+  <p class="source"><a href={snippetSource('zlib-compress')}>{t('Fuente', 'Source')}: examples/zlib/zip/src/lib.rt</a></p>
 
-  <h3 class="h3">3. Probalo: tus bytes contra la especificación</h3>
+  <h3 class="h3">{t('3. Probalo: tus bytes contra la especificación', '3. Try it: your bytes against the specification')}</h3>
   <p class="lead-in">
-    Un flujo zlib tiene tres partes: dos bytes de encabezado, el cuerpo comprimido y cuatro bytes de
-    <Term id="checksum">checksum</Term>. El decodificador de referencia las revisa en ese orden. Armá un flujo con tu
-    texto, rompele un byte y mirá en qué paso se frena. Lo corre tu navegador con una copia a mano en TypeScript de ese
-    decodificador, no con el código de Rattle.
+    {locale === 'en' ? (<Fragment>
+      A zlib stream has three parts: a two-byte header, the compressed body and a four-byte
+      <Term id="checksum">checksum</Term>. The reference decoder checks them in that order. Build a stream from your text,
+      break one of its bytes and see at which step it stops. Your browser runs it with a handwritten TypeScript copy of that
+      decoder, not with Rattle's code.
+    </Fragment>) : (<Fragment>
+      Un flujo zlib tiene tres partes: dos bytes de encabezado, el cuerpo comprimido y cuatro bytes de
+      <Term id="checksum">checksum</Term>. El decodificador de referencia las revisa en ese orden. Armá un flujo con tu
+      texto, rompele un byte y mirá en qué paso se frena. Lo corre tu navegador con una copia a mano en TypeScript de ese
+      decodificador, no con el código de Rattle.
+    </Fragment>)}
   </p>
   <ZlibLab />
   <div class="prose after-lab">
     <p>
-      Probá "Solo guardar". Ese flujo no comprime nada y cumple las tres cláusulas igual: el contrato no pide comprimir
-      bien. Pide que lo escrito, al decodificarlo, dé la entrada, que no pase de cierto tamaño y que empiece con el byte
-      <code>0x78</code>. El README lo dice de las
-      heurísticas del compresor: una mala puede producir un flujo más grande, pero nunca uno incorrecto
-      (<a href={readme(166)}>README</a>). El <code>compress</code> de Rattle también tiene un nivel que solo guarda, el 0
-      (<a href={rattleSource('rattle/examples/zlib/zip/src/lib.rt', 26)}>código</a>).
+      {locale === 'en' ? (<Fragment>
+        Try "Store only". That stream compresses nothing and still meets all three clauses: the contract doesn't ask for good
+        compression. It asks that what was written decodes to the input, that it stays under a certain size, and that it starts
+        with the byte <code>0x78</code>. The README says so about the compressor's heuristics: a poor one can produce a larger
+        stream, but never a wrong one (<a href={readme(166)}>README</a>). Rattle's <code>compress</code> also has a level that
+        only stores, level 0 (<a href={rattleSource('rattle/examples/zlib/zip/src/lib.rt', 26)}>code</a>).
+      </Fragment>) : (<Fragment>
+        Probá "Solo guardar". Ese flujo no comprime nada y cumple las tres cláusulas igual: el contrato no pide comprimir
+        bien. Pide que lo escrito, al decodificarlo, dé la entrada, que no pase de cierto tamaño y que empiece con el byte
+        <code>0x78</code>. El README lo dice de las
+        heurísticas del compresor: una mala puede producir un flujo más grande, pero nunca uno incorrecto
+        (<a href={readme(166)}>README</a>). El <code>compress</code> de Rattle también tiene un nivel que solo guarda, el 0
+        (<a href={rattleSource('rattle/examples/zlib/zip/src/lib.rt', 26)}>código</a>).
+      </Fragment>)}
     </p>
-    <p>El "máximo del contrato" es esta función, que calcula cuánto ocupa un flujo que solo guarda:</p>
+    <p>{t('El "máximo del contrato" es esta función, que calcula cuánto ocupa un flujo que solo guarda:', 'The "contract maximum" is this function, which computes how much space a store-only stream takes:')}</p>
   </div>
   <CodePanel label="Rattle · stored_size" code={storedSize} size="sm" />
-  <p class="source"><a href={snippetSource('zlib-stored-size')}>Fuente: examples/zlib/format/src/zlib.rt</a></p>
+  <p class="source"><a href={snippetSource('zlib-stored-size')}>{t('Fuente', 'Source')}: examples/zlib/format/src/zlib.rt</a></p>
 
-  <h3 class="h3">4. La ida y vuelta sale de los contratos</h3>
+  <h3 class="h3">{t('4. La ida y vuelta sale de los contratos', '4. The round trip follows from the contracts')}</h3>
   <p class="prose">
-    Con los contratos de <code>compress</code> y <code>decompress</code>, la ida y vuelta queda demostrada sin escribir
-    una demostración a mano (<a href={readme(68)}>README</a>).
+    {locale === 'en' ? (<Fragment>
+      With the contracts of <code>compress</code> and <code>decompress</code>, the round trip is proven without writing a
+      proof by hand (<a href={readme(68)}>README</a>).
+    </Fragment>) : (<Fragment>
+      Con los contratos de <code>compress</code> y <code>decompress</code>, la ida y vuelta queda demostrada sin escribir
+      una demostración a mano (<a href={readme(68)}>README</a>).
+    </Fragment>)}
   </p>
   <CodePanel label="Rattle · round_trip" tone="proof" code={roundTrip} highlight={['ensures']} />
-  <p class="source"><a href={snippetSource('zlib-round-trip')}>Fuente: examples/zlib/round_trip/src/main.rt</a></p>
+  <p class="source"><a href={snippetSource('zlib-round-trip')}>{t('Fuente', 'Source')}: examples/zlib/round_trip/src/main.rt</a></p>
 
-  <h3 class="h3">5. Lo mismo, con tests</h3>
+  <h3 class="h3">{t('5. Lo mismo, con tests', '5. The same thing, with tests')}</h3>
   <p class="prose">
-    En Rust y en TypeScript se puede escribir el mismo chequeo como test por propiedades: comprimir y descomprimir mil
-    entradas al azar de hasta 4 KiB y comparar. Los dos pasan.
+    {t('En Rust y en TypeScript se puede escribir el mismo chequeo como test por propiedades: comprimir y descomprimir mil entradas al azar de hasta 4 KiB y comparar. Los dos pasan.', 'In Rust and in TypeScript you can write the same check as a property-based test: compress and decompress a thousand random inputs of up to 4 KiB and compare. Both pass.')}
   </p>
   <div class="compare">
     <a class="cmp" href={`${repo}/examples/rust/tests/zlib.rs`}>
       <span class="k">RUST · proptest + flate2</span>
-      <b>1.000 entradas</b>
-      <span>al azar, todas vuelven iguales</span>
+      <b>{t('1.000 entradas', '1,000 inputs')}</b>
+      <span>{t('al azar, todas vuelven iguales', 'at random, all come back the same')}</span>
     </a>
     <a class="cmp" href={`${repo}/examples/ts/zlib.test.ts`}>
       <span class="k">TYPESCRIPT · fast-check + node:zlib</span>
-      <b>1.000 entradas</b>
-      <span>al azar, todas vuelven iguales</span>
+      <b>{t('1.000 entradas', '1,000 inputs')}</b>
+      <span>{t('al azar, todas vuelven iguales', 'at random, all come back the same')}</span>
     </a>
     <div class="cmp all">
-      <span class="k">RATTLE · contratos demostrados</span>
-      <b>Todas</b>
-      <span>las entradas posibles, sin elegir</span>
+      <span class="k">{t('RATTLE · contratos demostrados', 'RATTLE · proven contracts')}</span>
+      <b>{t('Todas', 'All of them')}</b>
+      <span>{t('las entradas posibles, sin elegir', 'every possible input, no picking')}</span>
     </div>
   </div>
   <p class="prose">
-    Mil casos que pasan son una buena señal, no una garantía: no dicen nada de la entrada mil uno. El contrato cubre
-    todas, con dos salvedades propias de este ejemplo, además de lo que se confía sin demostrar (sección 03). Una: las
-    funciones pueden abortar si se quedan sin memoria, y es la única forma en que pueden fallar
-    (<a href={readme(49)}>README</a>). La otra: vale siempre que el decodificador de referencia diga lo que creés que
-    dice. Eso no se puede demostrar, así que el repo lo testea contra la zlib real. Donde zlib se aparta de los RFC, la
-    referencia copia a zlib, salvo en dos cosas que rechaza: los diccionarios previos y los bytes que sobran después
-    del flujo (<a href={readme(282)}>README</a>).
+    {locale === 'en' ? (<Fragment>
+      A thousand passing cases are a good sign, not a guarantee: they say nothing about input one thousand and one. The
+      contract covers them all, with two caveats specific to this example, on top of what is trusted without a proof (section
+      03). First: the functions can abort if they run out of memory, and that is the only way they can fail
+      (<a href={readme(49)}>README</a>). Second: it holds as long as the reference decoder says what you think it says. That
+      can't be proven, so the repo tests it against the real zlib. Where zlib differs from the RFCs, the reference copies
+      zlib, except for two things that it refuses: preset dictionaries and extra bytes after the stream
+      (<a href={readme(282)}>README</a>).
+    </Fragment>) : (<Fragment>
+      Mil casos que pasan son una buena señal, no una garantía: no dicen nada de la entrada mil uno. El contrato cubre
+      todas, con dos salvedades propias de este ejemplo, además de lo que se confía sin demostrar (sección 03). Una: las
+      funciones pueden abortar si se quedan sin memoria, y es la única forma en que pueden fallar
+      (<a href={readme(49)}>README</a>). La otra: vale siempre que el decodificador de referencia diga lo que creés que
+      dice. Eso no se puede demostrar, así que el repo lo testea contra la zlib real. Donde zlib se aparta de los RFC, la
+      referencia copia a zlib, salvo en dos cosas que rechaza: los diccionarios previos y los bytes que sobran después
+      del flujo (<a href={readme(282)}>README</a>).
+    </Fragment>)}
   </p>
 </section>
 <style>

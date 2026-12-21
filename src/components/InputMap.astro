@@ -4,6 +4,10 @@
 // Los resultados salen de src/lib/input-map.ts, que tiene test.
 import { AXIS, MAP_C, mapCells, summarize, type AxisValue } from '../lib/input-map';
 import { formatFloat } from '../lib/floats';
+import { toLocale, translator } from '../lib/locale';
+
+const locale = toLocale(Astro.currentLocale);
+const t = translator(locale);
 
 const cells = mapCells();
 const wide = summarize(cells);
@@ -19,10 +23,10 @@ const position = (i: number) => (i === 0 ? 'first' : i === AXIS.length - 1 ? 'la
 <section class="wrap map-wrap" aria-labelledby="mapa-titulo">
   <div class="widget map" data-mode="tests">
     <div class="top">
-      <p class="widget-label" id="mapa-titulo">Cada punto es una entrada real: root(a, b, {MAP_C})</p>
-      <div class="toggle" role="group" aria-label="Qué se comprueba">
+      <p class="widget-label" id="mapa-titulo">{t('Cada punto es una entrada real', 'Each dot is a real input')}: root(a, b, {MAP_C})</p>
+      <div class="toggle" role="group" aria-label={t('Qué se comprueba', 'What gets checked')}>
         <button type="button" class="btn" data-show="tests" aria-pressed="true">Tests</button>
-        <button type="button" class="btn proof" data-show="proof" aria-pressed="false">Demostración</button>
+        <button type="button" class="btn proof" data-show="proof" aria-pressed="false">{t('Demostración', 'Proof')}</button>
       </div>
     </div>
 
@@ -33,7 +37,7 @@ const position = (i: number) => (i === 0 ? 'first' : i === AXIS.length - 1 ? 'la
             <span class:list={['tick', { fine: !v.coarse }]}>{hasTick(v) && <span>{v.negative && '−'}{v.exponent ? <Fragment>10<sup>{v.exponent}</sup></Fragment> : v.exponent === 0 ? '1' : '0'}</span>}{i === 0 && <b>b</b>}</span>
           ))}
         </div>
-        <div class="grid" role="group" aria-label="Mapa de entradas. Con las flechas, Inicio y Fin te movés entre puntos, y con Enter probás el que tiene el foco.">
+        <div class="grid" role="group" aria-label={t('Mapa de entradas. Con las flechas, Inicio y Fin te movés entre puntos, y con Enter probás el que tiene el foco.', 'Input map. The arrow keys, Home and End move between dots, and Enter tests the focused one.')}>
           {cells.map((cell) => (
             <button
               type="button"
@@ -52,51 +56,65 @@ const position = (i: number) => (i === 0 ? 'first' : i === AXIS.length - 1 ? 'la
             <span class:list={['tick', position(i), { fine: !v.coarse }]}>{hasTick(v) && <span>{v.negative && '−'}{v.exponent ? <Fragment>10<sup>{v.exponent}</sup></Fragment> : v.exponent === 0 ? '1' : '0'}</span>}</span>
           ))}
         </div>
-        <p class="x-name" aria-hidden="true">a: de −10<sup>308</sup> a 10<sup>308</sup>, casi todo el rango de un f64 →</p>
+        <p class="x-name" aria-hidden="true">{locale === 'en' ? (<Fragment>a: from −10<sup>308</sup> to 10<sup>308</sup>, almost the whole range of an f64 →</Fragment>) : (<Fragment>a: de −10<sup>308</sup> a 10<sup>308</sup>, casi todo el rango de un f64 →</Fragment>)}</p>
       </div>
 
       <div class="side">
         <div class="readout" aria-live="polite">
-          <p class="call" data-out="call">Tocá un punto</p>
-          <p class="result" data-out="result" data-kind="idle">cada uno corre root con esos números</p>
+          <p class="call" data-out="call">{t('Tocá un punto', 'Tap a dot')}</p>
+          <p class="result" data-out="result" data-kind="idle">{t('cada uno corre root con esos números', 'each one runs root with those numbers')}</p>
           <p class="why" data-out="why"></p>
           <p class="contract when-proof" data-out="contract"></p>
-          <button type="button" class="btn quiet" data-action="steps" hidden>Ver este caso paso a paso ↓</button>
+          <button type="button" class="btn quiet" data-action="steps" hidden>{t('Ver este caso paso a paso ↓', 'See this case step by step ↓')}</button>
         </div>
         <div class="actions when-tests">
-          <button type="button" class="btn" data-action="random">Probar 20 al azar</button>
-          <button type="button" class="btn quiet" data-action="reset">Volver a empezar</button>
+          <button type="button" class="btn" data-action="random">{t('Probar 20 al azar', 'Test 20 at random')}</button>
+          <button type="button" class="btn quiet" data-action="reset">{t('Volver a empezar', 'Start over')}</button>
         </div>
-        <ul class="legend when-tests" role="list" aria-label="Referencias">
-          <li><span class="key untested"></span>sin probar</li>
-          <li><span class="key ok"></span>devuelve un número, o "no hay raíz"</li>
-          <li><span class="key inf"></span>devuelve infinito</li>
-          <li><span class="key nan"></span>devuelve NaN</li>
+        <ul class="legend when-tests" role="list" aria-label={t('Referencias', 'Legend')}>
+          <li><span class="key untested"></span>{t('sin probar', 'not tested')}</li>
+          <li><span class="key ok"></span>{t('devuelve un número, o "no hay raíz"', 'returns a number, or "no root"')}</li>
+          <li><span class="key inf"></span>{t('devuelve infinito', 'returns infinity')}</li>
+          <li><span class="key nan"></span>{t('devuelve NaN', 'returns NaN')}</li>
         </ul>
-        <ul class="legend when-proof" role="list" aria-label="Referencias">
-          <li><span class="key in"></span>dentro del contrato: demostrado sin NaN</li>
-          <li><span class="key in-inf"></span>dentro del contrato, y da infinito</li>
-          <li><span class="key out"></span>fuera del contrato</li>
-          <li><span class="key out-nan"></span>fuera del contrato, y da NaN</li>
+        <ul class="legend when-proof" role="list" aria-label={t('Referencias', 'Legend')}>
+          <li><span class="key in"></span>{t('dentro del contrato: demostrado sin NaN', 'inside the contract: proven NaN-free')}</li>
+          <li><span class="key in-inf"></span>{t('dentro del contrato, y da infinito', 'inside the contract, and gives infinity')}</li>
+          <li><span class="key out"></span>{t('fuera del contrato', 'outside the contract')}</li>
+          <li><span class="key out-nan"></span>{t('fuera del contrato, y da NaN', 'outside the contract, and gives NaN')}</li>
         </ul>
       </div>
     </div>
 
     <p class="caption when-tests" aria-live="polite" data-out="status">
-      Arrancás con 6 tests de números comunes (1, 0 y −1), y todos pasan. ¿Dónde se rompe? Tocá otros puntos.
+      {t('Arrancás con 6 tests de números comunes (1, 0 y −1), y todos pasan. ¿Dónde se rompe? Tocá otros puntos.', 'You start with 6 tests of ordinary numbers (1, 0 and −1), and they all pass. Where does it break? Tap other dots.')}
     </p>
     <p class="caption when-proof">
-      La demostración no prueba puntos: cubre toda la zona verde de una vez, incluidas las entradas que este mapa no
-      muestra, y garantiza que ninguna da NaN. Mirá dos cosas. Todos los NaN quedaron afuera, en lo rayado: un programa
-      verificado no puede llamar a root con esos valores, porque quien llama tiene que demostrar el requires. Y adentro hay
-      <span class="only-wide">{wide.infiniteInContract}</span><span class="only-narrow">{narrow.infiniteInContract}</span>
-      puntos que dan infinito: el contrato prohíbe NaN, no infinito.
+      {locale === 'en' ? (<Fragment>
+        The proof doesn't test dots: it covers the whole green area at once, including the inputs this map doesn't show, and
+        guarantees that none of them gives NaN. Notice two things. Every NaN is outside, in the hatched area: a verified
+        program can't call root with those values, because the caller has to prove the requires. And inside there are
+        <span class="only-wide">{wide.infiniteInContract}</span><span class="only-narrow">{narrow.infiniteInContract}</span>
+        dots that give infinity: the contract rules out NaN, not infinity.
+      </Fragment>) : (<Fragment>
+        La demostración no prueba puntos: cubre toda la zona verde de una vez, incluidas las entradas que este mapa no
+        muestra, y garantiza que ninguna da NaN. Mirá dos cosas. Todos los NaN quedaron afuera, en lo rayado: un programa
+        verificado no puede llamar a root con esos valores, porque quien llama tiene que demostrar el requires. Y adentro hay
+        <span class="only-wide">{wide.infiniteInContract}</span><span class="only-narrow">{narrow.infiniteInContract}</span>
+        puntos que dan infinito: el contrato prohíbe NaN, no infinito.
+      </Fragment>)}
     </p>
     <p class="footnote">
-      El mapa muestra <span class="only-wide">{wide.total}</span><span class="only-narrow">{narrow.total}</span> entradas
-      con c = {MAP_C}. Tres números de 64 bits admiten 2<sup>192</sup> combinaciones, más de 6 × 10<sup>57</sup>.
-      Los resultados los calcula el mismo código TypeScript que corren los tests de esta página; Rattle no corre en
-      el navegador.
+      {locale === 'en' ? (<Fragment>
+        The map shows <span class="only-wide">{wide.total}</span><span class="only-narrow">{narrow.total}</span> inputs with
+        c = {MAP_C}. Three 64-bit numbers allow 2<sup>192</sup> combinations, more than 6 × 10<sup>57</sup>. The results come
+        from the same TypeScript code that this page's tests run; Rattle doesn't run in the browser.
+      </Fragment>) : (<Fragment>
+        El mapa muestra <span class="only-wide">{wide.total}</span><span class="only-narrow">{narrow.total}</span> entradas
+        con c = {MAP_C}. Tres números de 64 bits admiten 2<sup>192</sup> combinaciones, más de 6 × 10<sup>57</sup>.
+        Los resultados los calcula el mismo código TypeScript que corren los tests de esta página; Rattle no corre en
+        el navegador.
+      </Fragment>)}
     </p>
   </div>
 </section>
@@ -106,6 +124,10 @@ const position = (i: number) => (i === 0 ? 'first' : i === AXIS.length - 1 ? 'la
   import { dotLabel, gridTarget, MAP_C, type DotView } from '../lib/input-map';
   import { checkRequires, firstBreak, outcomeKind, traceRoot, type OutcomeKind } from '../lib/root-trace';
   import { ORIGIN_TEXT, requiresFailure } from '../lib/root-words';
+  import { toLocale, translator } from '../lib/locale';
+
+  const locale = toLocale(document.documentElement.lang);
+  const t = translator(locale);
 
   const RANDOM_BATCH = 20;
 
@@ -115,16 +137,18 @@ const position = (i: number) => (i === 0 ? 'first' : i === AXIS.length - 1 ? 'la
     const value = trace.result.kind === 'some' ? formatFloat(trace.result.value) : 'None';
     const broken = kind === 'nan' || kind === 'infinite' ? firstBreak(trace, kind) : undefined;
     let why = '';
-    if (broken?.origin) why = ORIGIN_TEXT[broken.origin];
-    else if (kind === 'none') why = 'El discriminante es negativo: no hay raíz real. None es la respuesta correcta.';
+    if (broken?.origin) why = ORIGIN_TEXT[broken.origin][locale];
+    else if (kind === 'none') why = t('El discriminante es negativo: no hay raíz real. None es la respuesta correcta.', 'The discriminant is negative: there is no real root. None is the right answer.');
     else if (trace.result.kind === 'some' && trace.result.value === 0)
-      why = `Ojo: 0 no es una raíz. Con x = 0 la ecuación da c, que acá es ${MAP_C}. Es la fórmula con cada paso redondeado.`;
+      why = t(`Ojo: 0 no es una raíz. Con x = 0 la ecuación da c, que acá es ${MAP_C}. Es la fórmula con cada paso redondeado.`, `Careful: 0 isn't a root. With x = 0 the equation gives c, which is ${MAP_C} here. It's the formula with each step rounded.`);
     return { kind, value, why };
   }
 
   function contractLine(a: number, b: number): string {
     const check = checkRequires(a, b, MAP_C);
-    return check.holds ? 'Cumple el requires: está dentro de lo demostrado.' : `No cumple el requires: ${requiresFailure(check)}.`;
+    if (check.holds) return t('Cumple el requires: está dentro de lo demostrado.', 'It meets the requires: it is inside what is proven.');
+    const reason = requiresFailure(check, locale);
+    return t(`No cumple el requires: ${reason}.`, `It doesn't meet the requires: ${reason}.`);
   }
 
   for (const map of document.querySelectorAll<HTMLElement>('.map')) {
@@ -141,7 +165,7 @@ const position = (i: number) => (i === 0 ? 'first' : i === AXIS.length - 1 ? 'la
       for (const dot of dots) {
         const view: DotView = map.dataset.mode === 'proof' ? 'proof' : dot.classList.contains('tested') ? 'tested' : 'untested';
         const cell = { ...numbers(dot), outcome: dot.dataset.outcome as OutcomeKind, inContract: dot.dataset.in === 'yes' };
-        dot.setAttribute('aria-label', dotLabel(cell, view));
+        dot.setAttribute('aria-label', dotLabel(cell, view, locale));
       }
     };
 
@@ -149,11 +173,14 @@ const position = (i: number) => (i === 0 ? 'first' : i === AXIS.length - 1 ? 'la
       const shown = visible();
       const tested = shown.filter((dot) => dot.classList.contains('tested'));
       const nan = tested.filter((dot) => dot.dataset.outcome === 'nan').length;
-      const count = `Probaste ${tested.length} de ${shown.length} puntos.`;
+      const count = t(`Probaste ${tested.length} de ${shown.length} puntos.`, `You tested ${tested.length} of ${shown.length} dots.`);
       const verdict =
         nan === 0
-          ? 'Ninguno dio NaN. ¿Alcanza para decir que nunca falla?'
-          : `${nan === 1 ? 'Uno dio' : `${nan} dieron`} NaN. ¿Los encontraste todos? Con tests solo lo sabés probando cada punto.`;
+          ? t('Ninguno dio NaN. ¿Alcanza para decir que nunca falla?', 'None gave NaN. Is that enough to say it never fails?')
+          : t(
+              `${nan === 1 ? 'Uno dio' : `${nan} dieron`} NaN. ¿Los encontraste todos? Con tests solo lo sabés probando cada punto.`,
+              `${nan === 1 ? 'One' : nan} gave NaN. Did you find them all? With tests, the only way to know is to try every dot.`,
+            );
       out('status').textContent = `${count} ${verdict}`;
       labelDots();
     };

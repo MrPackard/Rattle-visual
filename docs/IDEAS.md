@@ -14,7 +14,6 @@ La página tiene un alcance fijo: una página y tres ejemplos (ver `AGENTS.md`).
 
 - **Un link por elemento.** Hoy solo el paso a paso de la raíz guarda su estado en la URL (`?a=&b=&c=`). El laboratorio de bytes y el juego de variantes podrían hacer lo mismo.
 - **Imágenes por sección** para redes, además de `public/og.png`.
-- **Versión en inglés.**
 
 ## Técnicas
 

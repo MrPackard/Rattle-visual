@@ -4,42 +4,59 @@ import Rich from './Rich.astro';
 import SectionHead from './SectionHead.astro';
 import Term from './Term.astro';
 import { rattleSource } from '../lib/sources';
+import { toLocale, translator } from '../lib/locale';
+
+const locale = toLocale(Astro.currentLocale);
+const t = translator(locale);
 const guide = (from: number, to?: number) => rattleSource('rattle/docs/GUIDE.md', from, to);
 const steps = [
-  { n: 1, title: 'Dialecto Rust', text: 'Se demuestra que es seguro: sin {{comportamiento-indefinido|comportamiento indefinido}}. Puede entrar en pánico, no terminar o imprimir mal.', href: guide(48) },
-  { n: 2, title: 'Rattle sin contrato', text: 'Cada +, /, índice u operación con floats pide una demostración: sin overflow, sin dividir por cero, en rango, sin NaN.', href: guide(197, 211) },
-  { n: 3, title: 'Contratos', text: 'requires: lo que demuestra quien llama. ensures: lo que la función garantiza si devuelve.', href: guide(91, 92) },
-  { n: 4, title: '{{total|#[total]}}', text: 'No entra en pánico y termina, si ningún hilo queda sin CPU. Como una llamada al sistema puede quedar esperando, no hace IO.', href: guide(93, 94) },
+  { n: 1, title: t('Dialecto Rust', 'Rust dialect'), text: t('Se demuestra que es seguro: sin {{comportamiento-indefinido|comportamiento indefinido}}. Puede entrar en pánico, no terminar o imprimir mal.', 'It is proven safe: no {{comportamiento-indefinido|undefined behavior}}. It may panic, run forever or print the wrong answer.'), href: guide(48) },
+  { n: 2, title: t('Rattle sin contrato', 'Rattle without a contract'), text: t('Cada +, /, índice u operación con floats pide una demostración: sin overflow, sin dividir por cero, en rango, sin NaN.', 'Every +, /, index or float operation asks for a proof: no overflow, no division by zero, in bounds, no NaN.'), href: guide(197, 211) },
+  { n: 3, title: t('Contratos', 'Contracts'), text: t('requires: lo que demuestra quien llama. ensures: lo que la función garantiza si devuelve.', 'requires: what the caller proves. ensures: what the function guarantees if it returns.'), href: guide(91, 92) },
+  { n: 4, title: '{{total|#[total]}}', text: t('No entra en pánico y termina, si ningún hilo queda sin CPU. Como una llamada al sistema puede quedar esperando, no hace IO.', "It doesn't panic, and it terminates if no thread is starved. Since a system call may block, it does no IO."), href: guide(93, 94) },
 ];
 ---
 <section id="niveles" class="wrap section">
-  <SectionHead kicker="00 / CÓMO FUNCIONA">Qué se demuestra y qué se confía</SectionHead>
+  <SectionHead kicker={t('00 / CÓMO FUNCIONA', '00 / HOW IT WORKS')}>{t('Qué se demuestra y qué se confía', 'What is proven and what is trusted')}</SectionHead>
   <p class="lead">
-    Entre el código que escribís y el programa que corre en tu máquina hay varios pasos. Los
-    <Term id="contrato">contratos</Term> se demuestran en el medio, sobre el <Term id="mir">MIR</Term>. Un tramo de
-    ese camino está demostrado; en los otros se confía.
+    {locale === 'en' ? (<Fragment>
+      There are several steps between the code you write and the program that runs on your machine.
+      <Term id="contrato">Contracts</Term> are proven in the middle, about the <Term id="mir">MIR</Term>. One stretch of
+      that path is proven; the others are trusted.
+    </Fragment>) : (<Fragment>
+      Entre el código que escribís y el programa que corre en tu máquina hay varios pasos. Los
+      <Term id="contrato">contratos</Term> se demuestran en el medio, sobre el <Term id="mir">MIR</Term>. Un tramo de
+      ese camino está demostrado; en los otros se confía.
+    </Fragment>)}
   </p>
   <Pipeline />
 
-  <h3 class="h3">Cuánto te promete el compilador</h3>
+  <h3 class="h3">{t('Cuánto te promete el compilador', 'How much the compiler promises you')}</h3>
   <p class="lead-in">
-    Una forma de leerlo, nuestra y no de la documentación: cuanto más escribís en el contrato, más se demuestra.
+    {t('Una forma de leerlo, nuestra y no de la documentación: cuanto más escribís en el contrato, más se demuestra.', "One way to read it, ours and not the documentation's: the more you write in the contract, the more gets proven.")}
   </p>
   <ol class="steps" role="list">
     {steps.map((s) => (
       <li class={`step s${s.n}`}>
-        <span class="n">NIVEL {s.n}</span>
+        <span class="n">{t('NIVEL', 'LEVEL')} {s.n}</span>
         <b><Rich text={s.title} /></b>
         <span class="t"><Rich text={s.text} /></span>
-        <a class="src" href={s.href} aria-label={`Fuente del nivel ${s.n}`}>fuente</a>
+        <a class="src" href={s.href} aria-label={t(`Fuente del nivel ${s.n}`, `Source for level ${s.n}`)}>{t('fuente', 'source')}</a>
       </li>
     ))}
   </ol>
   <p class="band">
-    <b>Debajo de todos los niveles:</b> lo que se demuestra es el <Term id="mir">MIR</Term>. Un
-    <Term id="backend">backend</Term> verificado lleva esa demostración al ejecutable <Term id="x86">x86-64</Term>, sobre un modelo de x86 y
-    Linux, salvo que el programa llame a <Term id="codigo-foraneo">código foráneo</Term>
-    (<a href={rattleSource('rattle/README.md', 10)}>README</a>). Es el diagrama de arriba.
+    {locale === 'en' ? (<Fragment>
+      <b>Below every level:</b> what gets proven is the <Term id="mir">MIR</Term>. A verified
+      <Term id="backend">backend</Term> carries that proof down to the <Term id="x86">x86-64</Term> executable, on a model
+      of x86 and Linux, unless the program calls <Term id="codigo-foraneo">foreign code</Term>
+      (<a href={rattleSource('rattle/README.md', 10)}>README</a>). It's the diagram above.
+    </Fragment>) : (<Fragment>
+      <b>Debajo de todos los niveles:</b> lo que se demuestra es el <Term id="mir">MIR</Term>. Un
+      <Term id="backend">backend</Term> verificado lleva esa demostración al ejecutable <Term id="x86">x86-64</Term>, sobre un modelo de x86 y
+      Linux, salvo que el programa llame a <Term id="codigo-foraneo">código foráneo</Term>
+      (<a href={rattleSource('rattle/README.md', 10)}>README</a>). Es el diagrama de arriba.
+    </Fragment>)}
   </p>
 </section>
 <style>

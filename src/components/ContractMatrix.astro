@@ -4,50 +4,54 @@
 // leen del fragmento registrado, sin retocar.
 import { ANSWERS, REALITIES, allows, type Answer, type Reality } from '../lib/contract-matrix';
 import decompressCode from '../../snippets/rattle/zlib-decompress.rt?raw';
+import { toLocale, translator } from '../lib/locale';
+
+const locale = toLocale(Astro.currentLocale);
+const t = translator(locale);
 
 const clauseLine = (n: number) => decompressCode.split('\n')[n - 1].trim();
 
 const REALITY: Record<Reality, { short: string; long: string }> = {
-  fits: { short: 'Válido y entra', long: 'el flujo es válido y sus datos entran en el buffer' },
-  'too-big': { short: 'Válido, no entra', long: 'el flujo es válido, pero sus datos no entran en el buffer' },
+  fits: { short: t('Válido y entra', 'Valid and fits'), long: t('el flujo es válido y sus datos entran en el buffer', 'the stream is valid and its data fits in the buffer') },
+  'too-big': { short: t('Válido, no entra', "Valid, doesn't fit"), long: t('el flujo es válido, pero sus datos no entran en el buffer', "the stream is valid but its data doesn't fit in the buffer") },
   // El README del ejemplo lo llama "malformed": la referencia no lo puede decodificar. Un flujo corrupto es el caso típico.
-  corrupt: { short: 'Malformado', long: 'el flujo está malformado, por ejemplo corrupto: la referencia no lo puede decodificar' },
+  corrupt: { short: t('Malformado', 'Malformed'), long: t('el flujo está malformado, por ejemplo corrupto: la referencia no lo puede decodificar', "the stream is malformed, for example corrupted: the reference can't decode it") },
 };
 const ANSWER: Record<Answer, { name: string; means: string; clause: string; reads: string }> = {
   ok: {
     name: 'Ok n',
-    means: 'listo, escribí n bytes',
+    means: t('listo, escribí n bytes', 'done, I wrote n bytes'),
     clause: clauseLine(4),
-    reads: 'n no pasa del tamaño del buffer, y la referencia decodifica el flujo justo a esos n bytes.',
+    reads: t('n no pasa del tamaño del buffer, y la referencia decodifica el flujo justo a esos n bytes.', 'n is at most the size of the buffer, and the reference decodes the stream to exactly those n bytes.'),
   },
   invalid: {
     name: 'Invalid',
-    means: 'el flujo no es válido',
+    means: t('el flujo no es válido', "the stream isn't valid"),
     clause: clauseLine(5),
-    reads: 'La referencia no puede decodificar el flujo: da None.',
+    reads: t('La referencia no puede decodificar el flujo: da None.', "The reference can't decode the stream: it gives None."),
   },
   'too-small': {
     name: 'TooSmall',
-    means: 'el buffer es chico',
+    means: t('el buffer es chico', 'the buffer is too small'),
     clause: clauseLine(6),
-    reads: 'Para cualquier lista all: si la referencia decodifica el flujo a all, entonces el buffer es más chico que all.',
+    reads: t('Para cualquier lista all: si la referencia decodifica el flujo a all, entonces el buffer es más chico que all.', 'For any list all: if the reference decodes the stream to all, then the buffer is smaller than all.'),
   },
 };
 const WHY: Record<Reality, Record<Answer, string>> = {
   fits: {
-    ok: 'Es la respuesta esperada: los n bytes que escribió son los que decodifica la referencia.',
-    invalid: 'La referencia sí decodifica el flujo. Responder Invalid afirmaría que da None, y es falso.',
-    'too-small': 'La referencia decodifica el flujo a datos que sí entran. La cláusula exige que el buffer sea más chico que esos datos, y no lo es.',
+    ok: t('Es la respuesta esperada: los n bytes que escribió son los que decodifica la referencia.', "It's the expected answer: the n bytes it wrote are the ones the reference decodes."),
+    invalid: t('La referencia sí decodifica el flujo. Responder Invalid afirmaría que da None, y es falso.', 'The reference does decode the stream. Answering Invalid would claim that it gives None, which is false.'),
+    'too-small': t('La referencia decodifica el flujo a datos que sí entran. La cláusula exige que el buffer sea más chico que esos datos, y no lo es.', "The reference decodes the stream to data that does fit. The clause requires the buffer to be smaller than that data, and it isn't."),
   },
   'too-big': {
-    ok: 'Los n bytes tendrían que ser todo lo que decodifica la referencia, y eso no entra en el buffer.',
-    invalid: 'La referencia sí decodifica el flujo. Responder Invalid afirmaría que da None, y es falso.',
-    'too-small': 'Es la respuesta esperada: los datos existen y son más grandes que el buffer.',
+    ok: t('Los n bytes tendrían que ser todo lo que decodifica la referencia, y eso no entra en el buffer.', "The n bytes would have to be everything the reference decodes, and that doesn't fit in the buffer."),
+    invalid: t('La referencia sí decodifica el flujo. Responder Invalid afirmaría que da None, y es falso.', 'The reference does decode the stream. Answering Invalid would claim that it gives None, which is false.'),
+    'too-small': t('Es la respuesta esperada: los datos existen y son más grandes que el buffer.', "It's the expected answer: the data exists and is larger than the buffer."),
   },
   corrupt: {
-    ok: 'La referencia da None, así que no hay datos con los que los n bytes puedan coincidir.',
-    invalid: 'Es la respuesta esperada: la referencia da None.',
-    'too-small': 'La referencia da None: no existe ningún all que decodifique. Una promesa de la forma "si pasa X, entonces Y" se cumple sola cuando X no pasa nunca. Por eso TooSmall también vale acá.',
+    ok: t('La referencia da None, así que no hay datos con los que los n bytes puedan coincidir.', 'The reference gives None, so there is no data for the n bytes to match.'),
+    invalid: t('Es la respuesta esperada: la referencia da None.', "It's the expected answer: the reference gives None."),
+    'too-small': t('La referencia da None: no existe ningún all que decodifique. Una promesa de la forma "si pasa X, entonces Y" se cumple sola cuando X no pasa nunca. Por eso TooSmall también vale acá.', 'The reference gives None: there is no all that it decodes to. A promise of the form "if X happens, then Y" holds by itself when X never happens. That\'s why TooSmall is allowed here too.'),
   },
 };
 const SURPRISE = { reality: 'corrupt', answer: 'too-small' } as const;
@@ -55,19 +59,24 @@ const cells = REALITIES.flatMap((reality) => ANSWERS.map((answer) => ({ reality,
 ---
 <div class="widget matrix">
   <div class="head">
-    <p class="widget-label">Qué respuestas permite el contrato: tocá cada casillero</p>
-    <p class="count" aria-live="polite"><span data-out="seen">0</span> de {cells.length} vistos</p>
+    <p class="widget-label">{t('Qué respuestas permite el contrato: tocá cada casillero', 'Which answers the contract allows: tap each cell')}</p>
+    <p class="count" aria-live="polite"><span data-out="seen">0</span> {t('de', 'of')} {cells.length} {t('vistos', 'seen')}</p>
   </div>
   <p class="intro">
-    Cada fila es lo que pasa de verdad con el flujo. Cada columna es una respuesta de <code>decompress</code>.
-    Predecí antes de tocar: ¿el contrato deja pasar esa respuesta en esa situación?
+    {locale === 'en' ? (<Fragment>
+      Each row is what is really going on with the stream. Each column is an answer from <code>decompress</code>.
+      Predict before you tap: does the contract allow that answer in that situation?
+    </Fragment>) : (<Fragment>
+      Cada fila es lo que pasa de verdad con el flujo. Cada columna es una respuesta de <code>decompress</code>.
+      Predecí antes de tocar: ¿el contrato deja pasar esa respuesta en esa situación?
+    </Fragment>)}
   </p>
 
   <div class="scroll">
     <table>
       <thead>
         <tr>
-          <th scope="col"><span class="vh">Lo que pasa de verdad</span></th>
+          <th scope="col"><span class="vh">{t('Lo que pasa de verdad', 'What is really going on')}</span></th>
           {ANSWERS.map((answer) => (
             <th scope="col"><code>{ANSWER[answer].name}</code><span>{ANSWER[answer].means}</span></th>
           ))}
@@ -85,10 +94,10 @@ const cells = REALITIES.flatMap((reality) => ANSWERS.map((answer) => ({ reality,
                   data-cell={`${reality}:${answer}`}
                   data-allowed={String(allows(reality, answer))}
                   aria-pressed="false"
-                  aria-label={`Si ${REALITY[reality].long}, ¿puede responder ${ANSWER[answer].name}?`}
+                  aria-label={t(`Si ${REALITY[reality].long}, ¿puede responder ${ANSWER[answer].name}?`, `If ${REALITY[reality].long}, can it answer ${ANSWER[answer].name}?`)}
                 >
                   <span class="hidden-mark" aria-hidden="true">?</span>
-                  <span class="shown-mark">{allows(reality, answer) ? '✓ Permitido' : '✗ Prohibido'}</span>
+                  <span class="shown-mark">{allows(reality, answer) ? t('✓ Permitido', '✓ Allowed') : t('✗ Prohibido', '✗ Not allowed')}</span>
                 </button>
               </td>
             ))}
@@ -99,24 +108,28 @@ const cells = REALITIES.flatMap((reality) => ANSWERS.map((answer) => ({ reality,
   </div>
 
   <div class="details" aria-live="polite">
-    <p class="empty" data-out="empty">Tocá un casillero para ver qué dice la cláusula.</p>
+    <p class="empty" data-out="empty">{t('Tocá un casillero para ver qué dice la cláusula.', 'Tap a cell to see what the clause says.')}</p>
     {cells.map(({ reality, answer, isAllowed }) => (
       <article class="detail" data-detail={`${reality}:${answer}`} hidden>
         <div class="top">
-          <span class:list={['tag', isAllowed ? 'proved' : 'plain']}>{isAllowed ? 'El contrato lo permite' : 'El contrato lo prohíbe'}</span>
-          {reality === SURPRISE.reality && answer === SURPRISE.answer && <span class="tag breaks">La sorpresa</span>}
+          <span class:list={['tag', isAllowed ? 'proved' : 'plain']}>{isAllowed ? t('El contrato lo permite', 'The contract allows it') : t('El contrato lo prohíbe', "The contract doesn't allow it")}</span>
+          {reality === SURPRISE.reality && answer === SURPRISE.answer && <span class="tag breaks">{t('La sorpresa', 'The surprise')}</span>}
         </div>
-        <p class="case">Si {REALITY[reality].long}, ¿puede responder <code>{ANSWER[answer].name}</code>?</p>
+        <p class="case">{t('Si', 'If')} {REALITY[reality].long}, {t('¿puede responder', 'can it answer')} <code>{ANSWER[answer].name}</code>?</p>
         <p class="clause"><code>{ANSWER[answer].clause}</code></p>
-        <p><b>Lo que dice esa cláusula:</b> {ANSWER[answer].reads}</p>
-        <p><b>En esta situación:</b> {WHY[reality][answer]}</p>
+        <p><b>{t('Lo que dice esa cláusula', 'What that clause says')}:</b> {ANSWER[answer].reads}</p>
+        <p><b>{t('En esta situación', 'In this situation')}:</b> {WHY[reality][answer]}</p>
       </article>
     ))}
   </div>
-  <button type="button" class="btn quiet" data-action="all">Mostrar todos</button>
+  <button type="button" class="btn quiet" data-action="all">{t('Mostrar todos', 'Show all')}</button>
 </div>
 
 <script>
+  import { toLocale, translator } from '../lib/locale';
+
+  const locale = toLocale(document.documentElement.lang);
+  const t = translator(locale);
   for (const widget of document.querySelectorAll<HTMLElement>('.matrix')) {
     const cells = [...widget.querySelectorAll<HTMLButtonElement>('.cell')];
     const details = [...widget.querySelectorAll<HTMLElement>('.detail')];
@@ -132,7 +145,7 @@ const cells = REALITIES.flatMap((reality) => ANSWERS.map((answer) => ({ reality,
     const reveal = (cell: HTMLButtonElement) => {
       cell.classList.add('is-seen');
       const label = cell.getAttribute('aria-label') ?? '';
-      const answer = cell.dataset.allowed === 'true' ? 'Sí, lo permite.' : 'No, lo prohíbe.';
+      const answer = cell.dataset.allowed === 'true' ? t('Sí, lo permite.', 'Yes, it allows it.') : t('No, lo prohíbe.', "No, it doesn't allow it.");
       if (!label.endsWith(answer)) cell.setAttribute('aria-label', `${label} ${answer}`);
     };
 

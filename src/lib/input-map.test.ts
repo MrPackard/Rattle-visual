@@ -76,19 +76,19 @@ describe('dotLabel', () => {
   const plain = { a: 1, b: 0, outcome: 'none', inContract: true } as const;
 
   it('un punto sin probar no adelanta qué devuelve', () => {
-    expect(dotLabel(nanOutside, 'untested')).toMatch(/^a = .+, b = .+: sin probar$/);
-    expect(dotLabel(nanOutside, 'untested')).not.toContain('NaN');
+    expect(dotLabel(nanOutside, 'untested', 'es')).toMatch(/^a = .+, b = .+: sin probar$/);
+    expect(dotLabel(nanOutside, 'untested', 'es')).not.toContain('NaN');
   });
 
   it('un punto probado dice qué devuelve', () => {
-    expect(dotLabel(nanOutside, 'tested')).toMatch(/: probado, devuelve NaN$/);
-    expect(dotLabel(plain, 'tested')).toBe('a = 1, b = 0: probado, devuelve None: no hay raíz real');
+    expect(dotLabel(nanOutside, 'tested', 'es')).toMatch(/: probado, devuelve NaN$/);
+    expect(dotLabel(plain, 'tested', 'es')).toBe('a = 1, b = 0: probado, devuelve None: no hay raíz real');
   });
 
   it('en la vista de la demostración dice si está dentro del contrato y lo que el color distingue', () => {
-    expect(dotLabel(plain, 'proof')).toBe('a = 1, b = 0: dentro del contrato');
-    expect(dotLabel(infiniteInside, 'proof')).toMatch(/: dentro del contrato, devuelve infinito$/);
-    expect(dotLabel(nanOutside, 'proof')).toMatch(/: fuera del contrato, devuelve NaN$/);
+    expect(dotLabel(plain, 'proof', 'es')).toBe('a = 1, b = 0: dentro del contrato');
+    expect(dotLabel(infiniteInside, 'proof', 'es')).toMatch(/: dentro del contrato, devuelve infinito$/);
+    expect(dotLabel(nanOutside, 'proof', 'es')).toMatch(/: fuera del contrato, devuelve NaN$/);
   });
 });
 
@@ -109,5 +109,15 @@ describe('gridTarget', () => {
   it('las demás teclas no mueven', () => {
     expect(gridTarget('Enter', 5, 11)).toBeNull();
     expect(gridTarget('toString', 5, 11)).toBeNull();
+  });
+});
+
+describe('dotLabel en inglés', () => {
+  it('dice lo mismo que en español', () => {
+    const cell = { a: 1, b: 0, outcome: 'none', inContract: true } as const;
+
+    expect(dotLabel(cell, 'untested', 'en')).toBe('a = 1, b = 0: not tested');
+    expect(dotLabel(cell, 'tested', 'en')).toBe('a = 1, b = 0: tested, returns None: no real root');
+    expect(dotLabel(cell, 'proof', 'en')).toBe('a = 1, b = 0: inside the contract');
   });
 });

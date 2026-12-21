@@ -3,6 +3,7 @@
 // test controla que coincidan con el fragmento registrado. A qué parte del código
 // corresponde cada una sale de las reglas de nombres del compilador
 // (compiler/proving/derivation/README.md) y de qué lema usa cada campo.
+import type { Localized } from '../lib/locale';
 import type { MarkSpec } from '../lib/marks';
 
 /** Un dato que la demostración del repo usa para cerrar una meta. */
@@ -17,18 +18,18 @@ export type Fact =
   | 'discriminant-is'
   | 'range-a';
 
-export const FACT_LABELS: Record<Fact, string> = {
-  'moderate-a': 'a es moderado',
-  'moderate-b': 'b es moderado',
-  'moderate-c': 'c es moderado',
-  'nonzero-a': 'a no es cero',
-  'test-true': 'el if dio verdadero',
-  'test-false': 'el if dio falso',
-  'sqrt-ensures': 'lo que garantiza sqrt',
+export const FACT_LABELS: Record<Fact, Localized> = {
+  'moderate-a': { es: 'a es moderado', en: 'a is moderate' },
+  'moderate-b': { es: 'b es moderado', en: 'b is moderate' },
+  'moderate-c': { es: 'c es moderado', en: 'c is moderate' },
+  'nonzero-a': { es: 'a no es cero', en: 'a is not zero' },
+  'test-true': { es: 'el if dio verdadero', en: 'the if was true' },
+  'test-false': { es: 'el if dio falso', en: 'the if was false' },
+  'sqrt-ensures': { es: 'lo que garantiza sqrt', en: 'what sqrt guarantees' },
   // Dos datos que anota el compilador sin que nadie los pida: el paso que calcula
   // discriminant (known.discriminant.is) y el rango del tipo de a (known.ranges.a.0).
-  'discriminant-is': 'cómo se calculó discriminant',
-  'range-a': 'a entra en un f64',
+  'discriminant-is': { es: 'cómo se calculó discriminant', en: 'how discriminant was computed' },
+  'range-a': { es: 'a entra en un f64', en: 'a fits in an f64' },
 };
 
 /** Por qué existe la meta. */
@@ -41,9 +42,9 @@ export interface Goal {
   mark: string;
   kind: GoalKind;
   /** Cómo se la nombra en la lista: la parte del código, en pocas palabras. */
-  short: string;
-  /** Lo que hay que demostrar, en castellano. */
-  claim: string;
+  short: Localized;
+  /** Lo que hay que demostrar, en palabras. */
+  claim: Localized;
   uses: readonly Fact[];
   /** Líneas del campo dentro del fragmento registrado `quadratic-proof-root`. */
   lines: readonly [number, number];
@@ -68,6 +69,9 @@ export const BODY_MARKS: readonly MarkSpec[] = [
   { id: 'two-a', line: 6, text: '2.0 * a' },
 ];
 
+/** Un trozo de código, que se escribe igual en los dos idiomas. */
+const sameText = (code: string): Localized => ({ es: code, en: code });
+
 const ALL_MODERATE = ['moderate-a', 'moderate-b', 'moderate-c'] as const;
 
 export const GOALS: readonly Goal[] = [
@@ -75,8 +79,8 @@ export const GOALS: readonly Goal[] = [
     name: 'not_nan_mul-discriminant',
     mark: 'square',
     kind: 'float-op',
-    short: 'b * b',
-    claim: 'b * b no da NaN.',
+    short: sameText('b * b'),
+    claim: { es: 'b * b no da NaN.', en: "b * b doesn't give NaN." },
     uses: ['moderate-b'],
     lines: [3, 3],
     lemma: { name: 'square', lines: [115, 116] },
@@ -85,8 +89,8 @@ export const GOALS: readonly Goal[] = [
     name: 'not_nan_mul-discriminant-2',
     mark: 'four-a',
     kind: 'float-op',
-    short: '4.0 * a',
-    claim: '4.0 * a no da NaN.',
+    short: sameText('4.0 * a'),
+    claim: { es: '4.0 * a no da NaN.', en: "4.0 * a doesn't give NaN." },
     uses: ['moderate-a'],
     lines: [4, 4],
     lemma: { name: 'four_a', lines: [122, 123] },
@@ -95,8 +99,8 @@ export const GOALS: readonly Goal[] = [
     name: 'not_nan_mul-discriminant-3',
     mark: 'four-a-c',
     kind: 'float-op',
-    short: '* c',
-    claim: 'Multiplicar ese resultado por c no da NaN.',
+    short: sameText('* c'),
+    claim: { es: 'Multiplicar ese resultado por c no da NaN.', en: "Multiplying that result by c doesn't give NaN." },
     uses: ['moderate-a', 'moderate-c'],
     lines: [5, 5],
     lemma: { name: 'four_a_c', lines: [129, 130] },
@@ -105,8 +109,8 @@ export const GOALS: readonly Goal[] = [
     name: 'not_nan_sub-discriminant',
     mark: 'difference',
     kind: 'float-op',
-    short: 'la resta',
-    claim: 'La resta que arma el discriminante no da NaN.',
+    short: { es: 'la resta', en: 'the subtraction' },
+    claim: { es: 'La resta que arma el discriminante no da NaN.', en: "The subtraction that forms the discriminant doesn't give NaN." },
     uses: ALL_MODERATE,
     lines: [6, 6],
     lemma: { name: 'difference', lines: [132, 135] },
@@ -115,8 +119,8 @@ export const GOALS: readonly Goal[] = [
     name: 'returns-then-discriminant-lt0',
     mark: 'return-none',
     kind: 'returns',
-    short: 'return None, cláusula value',
-    claim: 'Devolver None cumple la cláusula value: con el discriminante negativo, la especificación también da none.',
+    short: { es: 'return None, cláusula value', en: 'return None, value clause' },
+    claim: { es: 'Devolver None cumple la cláusula value: con el discriminante negativo, la especificación también da none.', en: 'Returning None meets the value clause: with a negative discriminant, the specification gives none too.' },
     uses: ['test-true', 'discriminant-is'],
     lines: [7, 9],
   },
@@ -124,8 +128,8 @@ export const GOALS: readonly Goal[] = [
     name: 'returns-then-discriminant-lt0-clause-not_nan',
     mark: 'return-none',
     kind: 'returns',
-    short: 'return None, cláusula not_nan',
-    claim: 'Devolver None cumple la cláusula not_nan: con none no hay nada que probar.',
+    short: { es: 'return None, cláusula not_nan', en: 'return None, not_nan clause' },
+    claim: { es: 'Devolver None cumple la cláusula not_nan: con none no hay nada que probar.', en: 'Returning None meets the not_nan clause: with none, there is nothing to prove.' },
     uses: [],
     lines: [10, 10],
   },
@@ -133,8 +137,8 @@ export const GOALS: readonly Goal[] = [
     name: 'sqrt-requires',
     mark: 'sqrt',
     kind: 'call-requires',
-    short: '.sqrt()',
-    claim: 'Se cumple el requires de sqrt: la raíz del discriminante no da NaN.',
+    short: sameText('.sqrt()'),
+    claim: { es: 'Se cumple el requires de sqrt: la raíz del discriminante no da NaN.', en: "sqrt's requires holds: the square root of the discriminant doesn't give NaN." },
     uses: [...ALL_MODERATE, 'test-false', 'discriminant-is'],
     lines: [11, 13],
     lemma: { name: 'square_root', lines: [156, 160] },
@@ -143,8 +147,8 @@ export const GOALS: readonly Goal[] = [
     name: 'not_nan_sub-result',
     mark: 'less-b',
     kind: 'float-op',
-    short: '- b',
-    claim: 'Restarle b a la raíz no da NaN.',
+    short: sameText('- b'),
+    claim: { es: 'Restarle b a la raíz no da NaN.', en: "Subtracting b from the square root doesn't give NaN." },
     uses: [...ALL_MODERATE, 'test-false', 'sqrt-ensures', 'discriminant-is'],
     lines: [14, 16],
     lemma: { name: 'less_b', lines: [162, 165] },
@@ -153,8 +157,8 @@ export const GOALS: readonly Goal[] = [
     name: 'not_nan_mul-result',
     mark: 'two-a',
     kind: 'float-op',
-    short: '2.0 * a',
-    claim: '2.0 * a no da NaN.',
+    short: sameText('2.0 * a'),
+    claim: { es: '2.0 * a no da NaN.', en: "2.0 * a doesn't give NaN." },
     uses: ['moderate-a'],
     lines: [17, 17],
     lemma: { name: 'two_a', lines: [141, 142] },
@@ -163,8 +167,8 @@ export const GOALS: readonly Goal[] = [
     name: 'not_nan_div-result',
     mark: 'quotient',
     kind: 'float-op',
-    short: 'la división',
-    claim: 'La división no da NaN.',
+    short: { es: 'la división', en: 'the division' },
+    claim: { es: 'La división no da NaN.', en: "The division doesn't give NaN." },
     uses: [...ALL_MODERATE, 'nonzero-a', 'test-false', 'sqrt-ensures', 'discriminant-is', 'range-a'],
     lines: [18, 21],
     lemma: { name: 'quotient', lines: [167, 170] },
@@ -173,8 +177,8 @@ export const GOALS: readonly Goal[] = [
     name: 'returns',
     mark: 'return-some',
     kind: 'returns',
-    short: 'Some(…), cláusula value',
-    claim: 'Devolver Some(…) cumple la cláusula value: lo calculado es la fórmula de la especificación.',
+    short: { es: 'Some(…), cláusula value', en: 'Some(…), value clause' },
+    claim: { es: 'Devolver Some(…) cumple la cláusula value: lo calculado es la fórmula de la especificación.', en: 'Returning Some(…) meets the value clause: what was computed is the formula from the specification.' },
     uses: ['test-false', 'sqrt-ensures', 'discriminant-is'],
     lines: [22, 25],
   },
@@ -182,8 +186,8 @@ export const GOALS: readonly Goal[] = [
     name: 'returns-clause-not_nan',
     mark: 'return-some',
     kind: 'returns',
-    short: 'Some(…), cláusula not_nan',
-    claim: 'Devolver Some(…) cumple la cláusula not_nan: el cociente no es NaN.',
+    short: { es: 'Some(…), cláusula not_nan', en: 'Some(…), not_nan clause' },
+    claim: { es: 'Devolver Some(…) cumple la cláusula not_nan: el cociente no es NaN.', en: "Returning Some(…) meets the not_nan clause: the quotient isn't NaN." },
     uses: [...ALL_MODERATE, 'nonzero-a', 'test-false', 'sqrt-ensures', 'discriminant-is', 'range-a'],
     lines: [26, 29],
     lemma: { name: 'quotient', lines: [167, 170] },
