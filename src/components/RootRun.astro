@@ -3,16 +3,20 @@
 // infinito o un NaN, y si esos números cumplen el `requires` del contrato de Rattle.
 // Los valores los calcula src/lib/root-trace.ts, con test contra examples/ts/raiz.ts.
 import { rattleSource, snippetSource } from '../lib/sources';
+import { toLocale, translator } from '../lib/locale';
+
+const locale = toLocale(Astro.currentLocale);
+const t = translator(locale);
 
 const presets = [
-  { a: '1', b: '-5', c: '6', label: 'Caso feliz' },
-  { a: '1', b: '0', c: '1', label: 'Sin raíz real' },
+  { a: '1', b: '-5', c: '6', label: t('Caso feliz', 'Happy path') },
+  { a: '1', b: '0', c: '1', label: t('Sin raíz real', 'No real root') },
   { a: '0', b: '2', c: '1', label: 'a = 0' },
-  { a: '0', b: '-2', c: '1', label: 'a = 0, con otro b' },
-  { a: '1e200', b: '1e200', c: '1e200', label: 'Números enormes' },
-  { a: '-4.49423283715579e307', b: '0', c: '0', label: 'El que encontró fast-check' },
-  { a: '1e-300', b: '-1e150', c: '1', label: 'Cumple el contrato y da ∞' },
-  { a: '1', b: '1e9', c: '1', label: 'Cumple el contrato y da 0' },
+  { a: '0', b: '-2', c: '1', label: t('a = 0, con otro b', 'a = 0, with another b') },
+  { a: '1e200', b: '1e200', c: '1e200', label: t('Números enormes', 'Huge numbers') },
+  { a: '-4.49423283715579e307', b: '0', c: '0', label: t('El que encontró fast-check', 'The one fast-check found') },
+  { a: '1e-300', b: '-1e150', c: '1', label: t('Cumple el contrato y da ∞', 'Meets the contract, gives ∞') },
+  { a: '1', b: '1e9', c: '1', label: t('Cumple el contrato y da 0', 'Meets the contract, gives 0') },
 ];
 const steps = [
   { id: 'square', code: 'b * b' },
@@ -26,16 +30,16 @@ const steps = [
   { id: 'quotient', code: '(…) / (2.0 * a)' },
 ];
 const checks = [
-  { id: 'moderateA', label: 'a no pasa de 2⁵⁰⁰, sin contar el signo' },
-  { id: 'moderateB', label: 'b no pasa de 2⁵⁰⁰, sin contar el signo' },
-  { id: 'moderateC', label: 'c no pasa de 2⁵⁰⁰, sin contar el signo' },
-  { id: 'nonzeroA', label: 'a no es cero' },
+  { id: 'moderateA', label: t('a no pasa de 2⁵⁰⁰, sin contar el signo', 'a is at most 2⁵⁰⁰, ignoring the sign') },
+  { id: 'moderateB', label: t('b no pasa de 2⁵⁰⁰, sin contar el signo', 'b is at most 2⁵⁰⁰, ignoring the sign') },
+  { id: 'moderateC', label: t('c no pasa de 2⁵⁰⁰, sin contar el signo', 'c is at most 2⁵⁰⁰, ignoring the sign') },
+  { id: 'nonzeroA', label: t('a no es cero', 'a is not zero') },
 ];
 ---
 <div class="widget run" id="correr" tabindex="-1">
   <div class="head">
-    <p class="widget-label">Corré la fórmula paso a paso</p>
-    <button type="button" class="chip" data-action="copy" hidden>Copiar link a este caso</button>
+    <p class="widget-label">{t('Corré la fórmula paso a paso', 'Run the formula step by step')}</p>
+    <button type="button" class="chip" data-action="copy" hidden>{t('Copiar link a este caso', 'Copy link to this case')}</button>
   </div>
 
   <form class="inputs" novalidate>
@@ -48,14 +52,14 @@ const checks = [
   </form>
   <p class="error" id="correr-error" role="alert" hidden></p>
   <p class="vh" role="status" data-out="summary"></p>
-  <div class="presets" role="group" aria-label="Casos para probar">
+  <div class="presets" role="group" aria-label={t('Casos para probar', 'Cases to try')}>
     {presets.map((p) => (
       <button type="button" class="chip" data-a={p.a} data-b={p.b} data-c={p.c} aria-pressed="false">{p.label}</button>
     ))}
   </div>
 
   <div class="cols">
-    <ol class="steps" role="list" aria-label="Las cuentas, en orden">
+    <ol class="steps" role="list" aria-label={t('Las cuentas, en orden', 'The operations, in order')}>
       {steps.map((s) => (
         <li class="step" data-step={s.id}>
           <code class="expr">{s.code}</code>
@@ -68,12 +72,12 @@ const checks = [
 
     <div class="verdict">
       <div class="box">
-        <p class="k">root devuelve</p>
+        <p class="k">{t('root devuelve', 'root returns')}</p>
         <p class="big" data-out="result"></p>
         <p class="say" data-out="plain"></p>
       </div>
       <div class="box">
-        <p class="k">El requires de Rattle, con estos números</p>
+        <p class="k">{t('El requires de Rattle, con estos números', "Rattle's requires, with these numbers")}</p>
         <ul class="checks" role="list">
           {checks.map((c) => (
             <li data-check={c.id}><span class="tick" aria-hidden="true"></span><span>{c.label}</span><span class="vh" data-out="state"></span></li>
@@ -85,10 +89,17 @@ const checks = [
   </div>
 
   <p class="footnote">
-    Las cuentas las hace tu navegador con la versión TypeScript, que usa las mismas operaciones de f64 que Rust: los
-    ocho casos de arriba tienen test en los dos lenguajes. Rattle no corre acá: lo que decimos de Rattle sale de leer su contrato
-    (<a href={snippetSource('quadratic-root')}>código</a>, <a href={rattleSource('rattle/docs/GUIDE.md', 91)}>qué es un requires</a>,
-    <a href={rattleSource('rattle/tests/programs/README.md', 106)}>el caso que da 0</a>).
+    {locale === 'en' ? (<Fragment>
+      Your browser does the math with the TypeScript version, which uses the same f64 operations as Rust: the eight cases
+      above have tests in both languages. Rattle doesn't run here: what we say about Rattle comes from reading its contract
+      (<a href={snippetSource('quadratic-root')}>code</a>, <a href={rattleSource('rattle/docs/GUIDE.md', 91)}>what a requires is</a>,
+      <a href={rattleSource('rattle/tests/programs/README.md', 106)}>the case that gives 0</a>).
+    </Fragment>) : (<Fragment>
+      Las cuentas las hace tu navegador con la versión TypeScript, que usa las mismas operaciones de f64 que Rust: los
+      ocho casos de arriba tienen test en los dos lenguajes. Rattle no corre acá: lo que decimos de Rattle sale de leer su contrato
+      (<a href={snippetSource('quadratic-root')}>código</a>, <a href={rattleSource('rattle/docs/GUIDE.md', 91)}>qué es un requires</a>,
+      <a href={rattleSource('rattle/tests/programs/README.md', 106)}>el caso que da 0</a>).
+    </Fragment>)}
   </p>
 </div>
 
@@ -96,16 +107,20 @@ const checks = [
   import { formatFloat, parseFloatInput, type ParseFailure } from '../lib/floats';
   import { checkRequires, outcomeKind, traceRoot, type RootTrace } from '../lib/root-trace';
   import { ORIGIN_TEXT, operandsText, PLAIN_TEXT, rattleText, testText, verdictSummary } from '../lib/root-words';
+  import { toLocale, translator } from '../lib/locale';
+
+  const locale = toLocale(document.documentElement.lang);
+  const t = translator(locale);
 
   type Triple = { a: number; b: number; c: number };
   const NAMES = ['a', 'b', 'c'] as const;
   const DEFAULT: Triple = { a: 1, b: -5, c: 6 };
-  const COPY_LABEL = 'Copiar link a este caso';
+  const COPY_LABEL = t('Copiar link a este caso', 'Copy link to this case');
   const INPUT_ERROR: Record<ParseFailure, string> = {
-    empty: 'Falta un número.',
-    invalid: 'Escribí números, por ejemplo 2.5, -3 o 1e200.',
-    'too-large': 'Ese número no entra en un f64: el máximo es cerca de 1.8e308.',
-    'too-small': 'Ese número es tan chico que un f64 lo guarda como 0. Si querés probar con cero, escribí 0.',
+    empty: t('Falta un número.', 'A number is missing.'),
+    invalid: t('Escribí números, por ejemplo 2.5, -3 o 1e200.', 'Type numbers, for example 2.5, -3 or 1e200.'),
+    'too-large': t('Ese número no entra en un f64: el máximo es cerca de 1.8e308.', "That number doesn't fit in an f64: the maximum is about 1.8e308."),
+    'too-small': t('Ese número es tan chico que un f64 lo guarda como 0. Si querés probar con cero, escribí 0.', 'That number is so small that an f64 stores it as 0. To try zero, type 0.'),
   };
   function fromQuery(): Triple | null {
     const params = new URLSearchParams(location.search);
@@ -130,11 +145,11 @@ const checks = [
         const step = trace.steps.find((s) => s.id === row.dataset.step);
         const isTest = row.dataset.step === 'test';
         row.dataset.kind = isTest ? 'test' : (step?.kind ?? 'skipped');
-        cell('ops').textContent = isTest ? '¿es negativo?' : step ? operandsText(step) : '';
-        cell('val').textContent = isTest ? testText(trace) : step ? `= ${formatFloat(step.value)}` : 'no se ejecuta';
-        cell('why').textContent = step?.origin ? ORIGIN_TEXT[step.origin] : '';
+        cell('ops').textContent = isTest ? t('¿es negativo?', 'is it negative?') : step ? operandsText(step, locale) : '';
+        cell('val').textContent = isTest ? testText(trace, locale) : step ? `= ${formatFloat(step.value)}` : t('no se ejecuta', 'not run');
+        cell('why').textContent = step?.origin ? ORIGIN_TEXT[step.origin][locale] : '';
         if (!isTest && !step && !skippedShown) {
-          cell('why').textContent = 'La función ya devolvió None en el paso anterior.';
+          cell('why').textContent = t('La función ya devolvió None en el paso anterior.', 'The function already returned None at the previous step.');
           skippedShown = true;
         }
       }
@@ -146,15 +161,15 @@ const checks = [
       renderSteps(trace);
       out('result').textContent = trace.result.kind === 'some' ? formatFloat(trace.result.value) : 'None';
       out('result').dataset.kind = kind;
-      out('plain').textContent = PLAIN_TEXT[kind];
+      out('plain').textContent = PLAIN_TEXT[kind][locale];
       const check = checkRequires(values.a, values.b, values.c);
       for (const item of root.querySelectorAll<HTMLElement>('[data-check]')) {
         const ok = check[item.dataset.check as 'moderateA' | 'moderateB' | 'moderateC' | 'nonzeroA'];
         item.dataset.ok = ok ? 'yes' : 'no';
-        item.querySelector('[data-out="state"]')!.textContent = ok ? ': se cumple' : ': no se cumple';
+        item.querySelector('[data-out="state"]')!.textContent = ok ? t(': se cumple', ': holds') : t(': no se cumple', ": doesn't hold");
       }
-      out('rattle').textContent = rattleText(values.a, values.b, values.c, trace);
-      out('summary').textContent = verdictSummary(values.a, values.b, values.c, trace);
+      out('rattle').textContent = rattleText(values.a, values.b, values.c, trace, locale);
+      out('summary').textContent = verdictSummary(values.a, values.b, values.c, trace, locale);
       out('rattle').dataset.ok = check.holds ? 'yes' : 'no';
       for (const preset of presets) {
         const same = NAMES.every((name) => Number(preset.dataset[name]) === values[name]);
@@ -167,7 +182,7 @@ const checks = [
       const failure = parsed.find((p) => !p.ok);
       inputs.forEach((input, i) => input.setAttribute('aria-invalid', String(!parsed[i].ok)));
       error.hidden = !failure;
-      error.textContent = failure && !failure.ok ? `${INPUT_ERROR[failure.reason]} Lo de abajo es del último caso válido.` : '';
+      error.textContent = failure && !failure.ok ? t(`${INPUT_ERROR[failure.reason]} Lo de abajo es del último caso válido.`, `${INPUT_ERROR[failure.reason]} What is below belongs to the last valid case.`) : '';
       // Mientras haya un número mal escrito, las cuentas de abajo son de otro caso: se atenúan.
       cols.classList.toggle('is-stale', Boolean(failure));
       if (failure) {
@@ -222,8 +237,8 @@ const checks = [
       copy.hidden = false;
       copy.addEventListener('click', () => {
         navigator.clipboard.writeText(location.href).then(
-          () => (copy.textContent = 'Link copiado'),
-          () => (copy.textContent = 'No se pudo copiar: usá la barra de direcciones'),
+          () => (copy.textContent = t('Link copiado', 'Link copied')),
+          () => (copy.textContent = t('No se pudo copiar: usá la barra de direcciones', "Couldn't copy: use the address bar")),
         );
       });
     }

@@ -3,6 +3,10 @@
 // demostrado y lo que se confía en cada tramo. Cada afirmación lleva su fuente.
 import Rich from './Rich.astro';
 import { rattleSource } from '../lib/sources';
+import { toLocale, translator } from '../lib/locale';
+
+const locale = toLocale(Astro.currentLocale);
+const t = translator(locale);
 
 type Status = 'yours' | 'trusted' | 'proved';
 interface Part {
@@ -24,44 +28,44 @@ const refinement = (line: number) => rattleSource('rattle/compiler/backend/refin
 const programs = (line: number) => rattleSource('rattle/tests/programs/README.md', line);
 
 const STATUS: Record<Status, { label: string; tag: string }> = {
-  yours: { label: 'Lo leés vos', tag: 'yours' },
-  trusted: { label: 'Se confía', tag: 'trusted' },
-  proved: { label: 'Demostrado', tag: 'proved' },
+  yours: { label: t('Lo leés vos', 'You read it'), tag: 'yours' },
+  trusted: { label: t('Se confía', 'Trusted'), tag: 'trusted' },
+  proved: { label: t('Demostrado', 'Proven'), tag: 'proved' },
 };
 
 const parts: Part[] = [
   {
     id: 'source',
     shape: 'node',
-    title: 'Tu código',
-    sub: 'archivos .rt con contratos',
+    title: t('Tu código', 'Your code'),
+    sub: t('archivos .rt con contratos', '.rt files with contracts'),
     status: 'yours',
-    heading: 'Tu código y sus contratos',
+    heading: t('Tu código y sus contratos', 'Your code and its contracts'),
     text: [
-      'Código parecido a Rust. La diferencia principal: Rattle pide una demostración donde los tipos no alcanzan para mostrar que el código es seguro. Con esa misma maquinaria, una función puede llevar un contrato: qué exige y qué garantiza. Al lado van las definiciones que usan los contratos y las demostraciones.',
-      'Que el contrato diga lo que vos querías no lo chequea nadie. Un contrato puede decir menos de lo que parece, sin ningún aviso. Por eso los contratos y las especificaciones se leen.',
+      t('Código parecido a Rust. La diferencia principal: Rattle pide una demostración donde los tipos no alcanzan para mostrar que el código es seguro. Con esa misma maquinaria, una función puede llevar un contrato: qué exige y qué garantiza. Al lado van las definiciones que usan los contratos y las demostraciones.', "Code that looks like Rust. The main difference: Rattle asks for a proof wherever the types can't show that the code is safe. With that same machinery, a function can carry a contract: what it requires and what it guarantees. Next to it live the definitions that the contracts use, and the proofs."),
+      t('Que el contrato diga lo que vos querías no lo chequea nadie. Un contrato puede decir menos de lo que parece, sin ningún aviso. Por eso los contratos y las especificaciones se leen.', "Nobody checks that the contract says what you meant. A contract can say less than it appears to, without any warning. That's why contracts and specifications are there to be read."),
     ],
     sources: [
-      { label: 'guía: la diferencia con Rust', href: guide(3, 5) },
-      { label: 'guía: el crate', href: guide(9, 17) },
-      { label: 'hay que revisar los contratos', href: threat(5) },
-      { label: 'contratos engañosos', href: threat(56) },
+      { label: t('guía: la diferencia con Rust', 'guide: the difference from Rust'), href: guide(3, 5) },
+      { label: t('guía: el crate', 'guide: the crate'), href: guide(9, 17) },
+      { label: t('hay que revisar los contratos', 'contracts need review'), href: threat(5) },
+      { label: t('contratos engañosos', 'misleading contracts'), href: threat(56) },
     ],
   },
   {
     id: 'frontend',
     shape: 'link',
     title: 'front end',
-    sub: 'traduce el código a MIR',
+    sub: t('traduce el código a MIR', 'lowers the code to MIR'),
     status: 'trusted',
-    heading: 'El front end: de tu código a MIR',
+    heading: t('El front end: de tu código a MIR', 'The front end: from your code to MIR'),
     text: [
-      'Es la parte del compilador que lee tu código y lo pasa a MIR. No está demostrado que traduzca bien: el lenguaje que escribís todavía no tiene un significado definido formalmente, así que no hay contra qué demostrarlo.',
-      'Las demostraciones hablan del MIR. Un error al traducir, o al leer un contrato, haría que se verifique otro programa u otra afirmación.',
+      t('Es la parte del compilador que lee tu código y lo pasa a MIR. No está demostrado que traduzca bien: el lenguaje que escribís todavía no tiene un significado definido formalmente, así que no hay contra qué demostrarlo.', "It's the part of the compiler that reads your code and lowers it to MIR. It isn't proven to translate correctly: the language you write doesn't have formally defined semantics yet, so there is nothing to prove it against."),
+      t('Las demostraciones hablan del MIR. Un error al traducir, o al leer un contrato, haría que se verifique otro programa u otra afirmación.', 'The proofs are about MIR. A bug in the translation, or in reading a contract, would mean verifying the wrong program or the wrong statement.'),
     ],
     sources: [
       { label: 'README', href: readme(38) },
-      { label: 'modelo de amenazas', href: threat(22) },
+      { label: t('modelo de amenazas', 'threat model'), href: threat(22) },
       { label: 'rattle/README', href: rattle(10) },
     ],
   },
@@ -69,114 +73,114 @@ const parts: Part[] = [
     id: 'mir',
     shape: 'node',
     title: 'MIR',
-    sub: 'acá se demuestran los contratos',
+    sub: t('acá se demuestran los contratos', 'contracts are proven here'),
     status: 'proved',
-    heading: 'MIR: donde se demuestra',
+    heading: t('MIR: donde se demuestra', 'MIR: where the proving happens'),
     text: [
-      'MIR es la representación intermedia del compilador: tu programa en la forma que el compilador usa por dentro. Esa forma sí tiene un significado definido formalmente.',
-      'El compilador convierte cada función, con sus contratos, en obligaciones de demostración sobre su MIR. Las de rutina las resuelve con lo que sabe el {{borrow-checker|borrow checker}}. El resto queda para una táctica o para una demostración escrita a mano.',
-      'El punto de partida no se demuestra: se confía en el significado del MIR, en las definiciones de la lógica y en los enunciados de los teoremas. También en los contratos de la biblioteca estándar, que son los que descartan los errores de memoria del heap.',
+      t('MIR es la representación intermedia del compilador: tu programa en la forma que el compilador usa por dentro. Esa forma sí tiene un significado definido formalmente.', "MIR is the compiler's intermediate representation: your program in the form the compiler uses internally. That form does have formally defined semantics."),
+      t('El compilador convierte cada función, con sus contratos, en obligaciones de demostración sobre su MIR. Las de rutina las resuelve con lo que sabe el {{borrow-checker|borrow checker}}. El resto queda para una táctica o para una demostración escrita a mano.', 'The compiler turns each function, with its contracts, into proof obligations about its MIR. It discharges the routine ones with what the {{borrow-checker|borrow checker}} knows. The rest are left to a tactic or a handwritten proof.'),
+      t('El punto de partida no se demuestra: se confía en el significado del MIR, en las definiciones de la lógica y en los enunciados de los teoremas. También en los contratos de la biblioteca estándar, que son los que descartan los errores de memoria del heap.', "The starting point isn't proven: the semantics of MIR, the logic's definitions and the statements of the theorems are trusted. So are the standard library's contracts, which are what rule out heap memory errors."),
     ],
     sources: [
       { label: 'README', href: readme(38) },
       { label: 'rattle/README', href: rattle(7) },
-      { label: 'las definiciones se confían', href: threat(23) },
+      { label: t('las definiciones se confían', 'the definitions are trusted'), href: threat(23) },
     ],
   },
   {
     id: 'antt',
     shape: 'side',
     title: 'AnTT',
-    sub: 'chequea cada demostración',
+    sub: t('chequea cada demostración', 'checks every proof'),
     status: 'trusted',
-    heading: 'AnTT: el que chequea las demostraciones',
+    heading: t('AnTT: el que chequea las demostraciones', 'AnTT: what checks the proofs'),
     text: [
-      'AnTT es un asistente de demostración, parecido a Agda o a Lean. Recibe cada demostración y dice si es válida. El build falla salvo que todas pasen. Las excepciones se declaran: módulos que el archivo de Bazel lista como no demostrados, o un build que saltea las demostraciones, del que Rattle no garantiza nada.',
-      'Al borrow checker y al generador de demostraciones no hace falta creerles, porque AnTT chequea lo que producen. A AnTT sí: su núcleo es nuevo y ninguna persona lo leyó línea por línea.',
+      t('AnTT es un asistente de demostración, parecido a Agda o a Lean. Recibe cada demostración y dice si es válida. El build falla salvo que todas pasen. Las excepciones se declaran: módulos que el archivo de Bazel lista como no demostrados, o un build que saltea las demostraciones, del que Rattle no garantiza nada.', "AnTT is a proof assistant, similar to Agda or Lean. It takes each proof and says whether it's valid. The build fails unless they all pass. Exceptions are declared: modules that the Bazel file lists as unproved, or a build that skips proofs, for which Rattle makes no guarantees."),
+      t('Al borrow checker y al generador de demostraciones no hace falta creerles, porque AnTT chequea lo que producen. A AnTT sí: su núcleo es nuevo y ninguna persona lo leyó línea por línea.', "You don't have to trust the borrow checker or the proof generator, because AnTT checks what they produce. AnTT itself, you do: its kernel is new, and no person has read it line by line."),
     ],
     sources: [
-      { label: 'guía: qué es AnTT', href: guide(5) },
-      { label: 'el build verifica', href: guide(30, 33) },
-      { label: 'se confía en AnTT', href: threat(21) },
-      { label: 'en quién no', href: threat(29) },
+      { label: t('guía: qué es AnTT', 'guide: what AnTT is'), href: guide(5) },
+      { label: t('el build verifica', 'building verifies'), href: guide(30, 33) },
+      { label: t('se confía en AnTT', 'AnTT is trusted'), href: threat(21) },
+      { label: t('en quién no', "what isn't trusted"), href: threat(29) },
     ],
   },
   {
     id: 'backend',
     shape: 'link',
     title: 'backend',
-    sub: 'genera el ejecutable',
+    sub: t('genera el ejecutable', 'generates the executable'),
     status: 'proved',
-    heading: 'El backend: de MIR al ejecutable',
+    heading: t('El backend: de MIR al ejecutable', 'The backend: from MIR to the executable'),
     text: [
-      'Este es el tramo demostrado: cada backend tiene que demostrar que conserva el significado del programa. El teorema dice que cada corrida justa del ejecutable (una en la que ningún hilo se queda sin correr) se corresponde con una corrida justa de su MIR, salvo que maten al proceso.',
-      'Vale para programas verificados y sin código foráneo. Igual hay cosas en las que se confía: el enunciado de ese teorema, el programa que llama a AnTT y escribe el archivo ejecutable, y el ejecutable del compilador que corrés en tu máquina, que no está verificado (lo demostrado es el código fuente del backend).',
+      t('Este es el tramo demostrado: cada backend tiene que demostrar que conserva el significado del programa. El teorema dice que cada corrida justa del ejecutable (una en la que ningún hilo se queda sin correr) se corresponde con una corrida justa de su MIR, salvo que maten al proceso.', "This is the proven stretch: each backend has to prove that it preserves the program's meaning. The theorem says that every fair run of the executable (one in which no thread is starved) corresponds to a fair run of its MIR, unless the process is killed."),
+      t('Vale para programas verificados y sin código foráneo. Igual hay cosas en las que se confía: el enunciado de ese teorema, el programa que llama a AnTT y escribe el archivo ejecutable, y el ejecutable del compilador que corrés en tu máquina, que no está verificado (lo demostrado es el código fuente del backend).', "It applies to verified programs without foreign code. Some things are still trusted: that theorem's statement, the program that calls AnTT and writes the executable file, and the compiler executable you run on your machine, which isn't verified (what is proven is the backend's source code)."),
     ],
     sources: [
       { label: 'README', href: readme(38) },
-      { label: 'el teorema', href: refinement(7) },
-      { label: 'a qué programas se aplica', href: refinement(9) },
-      { label: 'qué es una corrida justa', href: programs(5) },
-      { label: 'el enunciado se confía', href: refinement(38) },
-      { label: 'quién escribe el ejecutable', href: threat(25) },
-      { label: 'el ejecutable del compilador', href: threat(26) },
+      { label: t('el teorema', 'the theorem'), href: refinement(7) },
+      { label: t('a qué programas se aplica', 'which programs it covers'), href: refinement(9) },
+      { label: t('qué es una corrida justa', 'what a fair run is'), href: programs(5) },
+      { label: t('el enunciado se confía', 'the statement is trusted'), href: refinement(38) },
+      { label: t('quién escribe el ejecutable', 'what writes the executable'), href: threat(25) },
+      { label: t('el ejecutable del compilador', 'the compiler executable'), href: threat(26) },
     ],
   },
   {
     id: 'exe',
     shape: 'node',
-    title: 'Ejecutable',
+    title: t('Ejecutable', 'Executable'),
     sub: 'x86-64, Linux',
     status: 'proved',
-    heading: 'El ejecutable',
+    heading: t('El ejecutable', 'The executable'),
     text: [
-      'El build entrega un ejecutable verificado solo si AnTT demuestra que el MIR del programa cumple el contrato de main. El teorema del backend dice entonces que el ejecutable también lo cumple, sobre el modelo de x86-64 y Linux.',
-      'Por ahora Rattle solo genera ejecutables para x86-64 y Linux.',
+      t('El build entrega un ejecutable verificado solo si AnTT demuestra que el MIR del programa cumple el contrato de main. El teorema del backend dice entonces que el ejecutable también lo cumple, sobre el modelo de x86-64 y Linux.', "The build gives you a verified executable only if AnTT proves that the program's MIR meets main's contract. The backend's theorem then says that the executable meets it too, on the model of x86-64 and Linux."),
+      t('Por ahora Rattle solo genera ejecutables para x86-64 y Linux.', 'For now, Rattle only generates executables for x86-64 Linux.'),
     ],
     sources: [
-      { label: 'README de los programas', href: programs(5) },
-      { label: 'limitaciones', href: rattle(25) },
+      { label: t('README de los programas', 'programs README'), href: programs(5) },
+      { label: t('limitaciones', 'limitations'), href: rattle(25) },
     ],
   },
   {
     id: 'model',
     shape: 'link',
-    title: 'modelo de la máquina',
-    sub: 'x86 y Linux, descriptos en matemática',
+    title: t('modelo de la máquina', 'machine model'),
+    sub: t('x86 y Linux, descriptos en matemática', 'x86 and Linux, described in math'),
     status: 'trusted',
-    heading: 'El modelo de x86 y Linux',
+    heading: t('El modelo de x86 y Linux', 'The model of x86 and Linux'),
     text: [
-      'Las demostraciones no hablan de tu procesador: hablan de una descripción matemática de x86 y de Linux. Tiene dos versiones: se testea la de Lean, muchas veces sobre un procesador emulado, y las demostraciones usan la de AnTT. Se supone, sin demostrarlo, que son equivalentes. Tampoco está demostrado que coincida con los sistemas reales, y se sabe que no cubre algunas ejecuciones raras: de esas, los teoremas no dicen nada.',
-      'También supone cosas que nadie chequea mientras el programa corre. Por ejemplo, que no hay un debugger enganchado y que ningún otro proceso le modifica la memoria.',
+      t('Las demostraciones no hablan de tu procesador: hablan de una descripción matemática de x86 y de Linux. Tiene dos versiones: se testea la de Lean, muchas veces sobre un procesador emulado, y las demostraciones usan la de AnTT. Se supone, sin demostrarlo, que son equivalentes. Tampoco está demostrado que coincida con los sistemas reales, y se sabe que no cubre algunas ejecuciones raras: de esas, los teoremas no dicen nada.', "The proofs aren't about your processor: they are about a mathematical description of x86 and Linux. It has two versions: the Lean one is tested, often on an emulated processor, and the proofs use the AnTT one. The two are assumed, not proven, to be equivalent. Nor is it proven that the model matches the real systems, and it is known to miss some rare executions: the theorems say nothing about those."),
+      t('También supone cosas que nadie chequea mientras el programa corre. Por ejemplo, que no hay un debugger enganchado y que ningún otro proceso le modifica la memoria.', "It also makes assumptions that nothing checks while the program runs. For example, that no debugger is attached and that no other process modifies the program's memory."),
     ],
     sources: [
-      { label: 'se confía en el modelo', href: threat(24) },
-      { label: 'las dos versiones', href: refinement(21) },
-      { label: 'lo que supone de la máquina', href: threat(33, 41) },
+      { label: t('se confía en el modelo', 'the model is trusted'), href: threat(24) },
+      { label: t('las dos versiones', 'the two versions'), href: refinement(21) },
+      { label: t('lo que supone de la máquina', 'what it assumes about the machine'), href: threat(33, 41) },
     ],
   },
   {
     id: 'machine',
     shape: 'node',
-    title: 'Tu máquina',
-    sub: 'el procesador y el Linux de verdad',
+    title: t('Tu máquina', 'Your machine'),
+    sub: t('el procesador y el Linux de verdad', 'the real processor and the real Linux'),
     status: 'trusted',
-    heading: 'Lo que llega a tu máquina',
+    heading: t('Lo que llega a tu máquina', 'What reaches your machine'),
     text: [
-      'Si todo lo confiado es correcto, cada corrida de un ejecutable verificado no tiene {{comportamiento-indefinido|comportamiento indefinido}} y cumple el contrato de main.',
-      'Igual puede abortar por quedarse sin stack o sin heap. Y no hay ninguna promesa sobre tiempo, uso de memoria ni canales laterales.',
+      t('Si todo lo confiado es correcto, cada corrida de un ejecutable verificado no tiene {{comportamiento-indefinido|comportamiento indefinido}} y cumple el contrato de main.', "If everything that is trusted is correct, every run of a verified executable has no {{comportamiento-indefinido|undefined behavior}} and meets main's contract."),
+      t('Igual puede abortar por quedarse sin stack o sin heap. Y no hay ninguna promesa sobre tiempo, uso de memoria ni canales laterales.', 'It can still abort by running out of stack or heap. And nothing is promised about time, memory usage or side channels.'),
     ],
     sources: [
-      { label: 'qué garantiza un build verificado', href: threat(9, 12) },
-      { label: 'puede abortar', href: threat(15) },
-      { label: 'lo que no promete', href: threat(17) },
+      { label: t('qué garantiza un build verificado', 'what a verified build guarantees'), href: threat(9, 12) },
+      { label: t('puede abortar', 'it can abort'), href: threat(15) },
+      { label: t('lo que no promete', "what it doesn't promise"), href: threat(17) },
     ],
   },
 ];
 const first = 'mir';
 ---
 <div class="widget pipe">
-  <p class="widget-label">Del código a tu máquina: tocá cada parte</p>
+  <p class="widget-label">{t('Del código a tu máquina: tocá cada parte', 'From your code to your machine: tap each part')}</p>
   <ol class="chain" role="list">
     {parts.map((part) => (
       <li class:list={[part.shape, part.status, `at-${part.id}`]}>
@@ -195,7 +199,7 @@ const first = 'mir';
   <div class="panels" aria-live="polite">
     {parts.map((part, i) => (
       <article class="panel" data-panel={part.id} hidden={part.id !== first}>
-        <p class="k">{i + 1} de {parts.length}</p>
+        <p class="k">{i + 1} {t('de', 'of')} {parts.length}</p>
         <div class="top">
           <h3>{part.heading}</h3>
           <span class:list={['tag', STATUS[part.status].tag]}>{STATUS[part.status].label}</span>
@@ -207,14 +211,14 @@ const first = 'mir';
       </article>
     ))}
     <div class="walk">
-      <button type="button" class="btn quiet" data-walk="-1">← Anterior</button>
-      <button type="button" class="btn" data-walk="1">Siguiente →</button>
+      <button type="button" class="btn quiet" data-walk="-1">{t('← Anterior', '← Previous')}</button>
+      <button type="button" class="btn" data-walk="1">{t('Siguiente →', 'Next →')}</button>
     </div>
   </div>
 
-  <ul class="legend" role="list" aria-label="Cómo leer el diagrama">
-    <li><span class="swatch proved" aria-hidden="true"></span>Flecha llena: tramo demostrado</li>
-    <li><span class="swatch trusted" aria-hidden="true"></span>Flecha punteada: tramo en el que se confía</li>
+  <ul class="legend" role="list" aria-label={t('Cómo leer el diagrama', 'How to read the diagram')}>
+    <li><span class="swatch proved" aria-hidden="true"></span>{t('Flecha llena: tramo demostrado', 'Solid arrow: proven')}</li>
+    <li><span class="swatch trusted" aria-hidden="true"></span>{t('Flecha punteada: tramo en el que se confía', 'Dashed arrow: trusted')}</li>
   </ul>
 </div>
 

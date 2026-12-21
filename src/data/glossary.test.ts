@@ -33,7 +33,7 @@ describe('el glosario', () => {
 
   test('toda definición termina en punto y las propias de Rattle llevan fuente del repo oficial', () => {
     for (const entry of GLOSSARY) {
-      expect(entry.text.trim().endsWith('.'), entry.id).toBe(true);
+      for (const text of Object.values(entry.text)) expect(text.trim().endsWith('.'), entry.id).toBe(true);
       for (const source of entry.sources ?? []) expect(source.href, entry.id).toContain('github.com/anthropics/rattle/blob/');
     }
   });
@@ -42,7 +42,8 @@ describe('el glosario', () => {
     for (const entry of GLOSSARY) {
       const sources = entry.sources ?? [];
 
-      expect(new Set(sources.map((source) => source.label)).size, entry.id).toBe(sources.length);
+      expect(new Set(sources.map((source) => source.label.es)).size, entry.id).toBe(sources.length);
+      expect(new Set(sources.map((source) => source.label.en)).size, entry.id).toBe(sources.length);
       expect(new Set(sources.map((source) => source.href)).size, entry.id).toBe(sources.length);
     }
   });

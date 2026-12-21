@@ -19,6 +19,7 @@ jobs:
       - run: npm run test:ts
       - run: npm run test:site
       - run: npm run build
+      - run: npm run check:locales
 
   rust:
     runs-on: ubuntu-latest

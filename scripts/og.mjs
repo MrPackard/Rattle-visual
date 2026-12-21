@@ -1,4 +1,4 @@
-// Genera public/og.png (1200×627), la imagen que muestran LinkedIn y otras redes,
+// Genera public/og.png y public/og-en.png (1200×627), las imágenes que muestran LinkedIn y otras redes,
 // a partir del artboard "Imagen para LinkedIn" del diseño. Correr con: npm run og
 import { readFile, writeFile } from 'node:fs/promises';
 import satori from 'satori';
@@ -18,20 +18,35 @@ const dots = Array.from({ length: 40 }, (_, i) =>
   h('div', { width: 22, height: 22, borderRadius: 11, background: i < 30 ? proof : '#2E2D27' }),
 );
 
-const tree = h(
+const VERSIONS = [
+  {
+    file: 'og.png',
+    brand: 'explicado',
+    lines: ['Un test prueba algunos casos.', 'Una demostración, todos.'],
+    sub: 'El lenguaje de Anthropic con contratos demostrados, comparado con Rust y TypeScript',
+  },
+  {
+    file: 'og-en.png',
+    brand: 'explained',
+    lines: ['A test checks some cases.', 'A proof covers them all.'],
+    sub: "Anthropic's language with proven contracts, compared with Rust and TypeScript",
+  },
+];
+
+const tree = ({ brand, lines, sub }) => h(
   'div',
   { width: 1200, height: 627, padding: 64, display: 'flex', gap: 48, background: '#0A0A0B', color: '#EDEAE3' },
   h(
     'div',
     { width: 724, height: 499, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' },
-    h('div', { display: 'flex', fontFamily: 'Unbounded', fontWeight: 800, fontSize: 22, letterSpacing: 1 }, 'RATTLE', h('span', { color: proof }, '/'), 'explicado'),
+    h('div', { display: 'flex', fontFamily: 'Unbounded', fontWeight: 800, fontSize: 22, letterSpacing: 1 }, 'RATTLE', h('span', { color: proof }, '/'), brand),
     h(
       'div',
       { display: 'flex', flexDirection: 'column', fontFamily: 'Unbounded', fontWeight: 900, fontSize: 50, lineHeight: 1.08 },
-      h('span', {}, 'Un test prueba algunos casos.'),
-      h('span', { color: proof }, 'Una demostración, todos.'),
+      h('span', {}, lines[0]),
+      h('span', { color: proof }, lines[1]),
     ),
-    h('div', { display: 'flex', fontFamily: 'JetBrains Mono', fontWeight: 600, fontSize: 18, lineHeight: 1.4, color: '#9C978E' }, 'El lenguaje de Anthropic con contratos demostrados, comparado con Rust y TypeScript'),
+    h('div', { display: 'flex', fontFamily: 'JetBrains Mono', fontWeight: 600, fontSize: 18, lineHeight: 1.4, color: '#9C978E' }, sub),
   ),
   h(
     'div',
@@ -45,7 +60,9 @@ const tree = h(
   ),
 );
 
-const svg = await satori(tree, { width: 1200, height: 627, fonts });
-const png = new Resvg(svg, { fitTo: { mode: 'width', value: 1200 } }).render().asPng();
-await writeFile(new URL('../public/og.png', import.meta.url), png);
-console.log(`public/og.png: ${png.length} bytes`);
+for (const version of VERSIONS) {
+  const svg = await satori(tree(version), { width: 1200, height: 627, fonts });
+  const png = new Resvg(svg, { fitTo: { mode: 'width', value: 1200 } }).render().asPng();
+  await writeFile(new URL(`../public/${version.file}`, import.meta.url), png);
+  console.log(`public/${version.file}: ${png.length} bytes`);
+}

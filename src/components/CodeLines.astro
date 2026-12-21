@@ -6,6 +6,10 @@
 // El panel recibe el foco porque el código largo se desplaza adentro: así se lo puede
 // recorrer con las flechas del teclado.
 import { segmentLines, type MarkSpec } from '../lib/marks';
+import { toLocale, translator } from '../lib/locale';
+
+const locale = toLocale(Astro.currentLocale);
+const t = translator(locale);
 interface Props {
   label: string;
   note?: string;
@@ -26,7 +30,7 @@ const style = maxHeight ? `max-height: ${maxHeight}px` : undefined;
     <span>{label}</span>
     {note && <span class="note">{note}</span>}
   </figcaption>
-  <pre class="code" style={style} tabindex="0" role="group" aria-label={`Código: ${label}`}><code>{lines.map((segments, i) => <span class="line" data-line={i + 1}>{segments.map((s) => s.mark ? <button type="button" class="mark" data-mark={s.mark} aria-pressed="false" aria-label={markLabel(s.text)}>{s.text}</button> : s.text === '' ? ' ' : s.text)}</span>)}</code></pre>
+  <pre class="code" style={style} tabindex="0" role="group" aria-label={t(`Código: ${label}`, `Code: ${label}`)}><code>{lines.map((segments, i) => <span class="line" data-line={i + 1}>{segments.map((s) => s.mark ? <button type="button" class="mark" data-mark={s.mark} aria-pressed="false" aria-label={markLabel(s.text)}>{s.text}</button> : s.text === '' ? ' ' : s.text)}</span>)}</code></pre>
 </figure>
 <style>
   .cl { margin: 0; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); overflow: hidden; min-width: 0; }

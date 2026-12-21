@@ -14,17 +14,27 @@ import rattleInRange from '../../snippets/rattle/quadratic-in-range.rt?raw';
 import rattleCall from '../../snippets/rattle/quadratic-call.rt?raw';
 import rustRoot from '../../examples/rust/src/lib.rs?raw';
 import tsRoot from '../../examples/ts/raiz.ts?raw';
+import { toLocale, translator } from '../lib/locale';
+
+const locale = toLocale(Astro.currentLocale);
+const t = translator(locale);
 
 // Solo la función, sin los comentarios de arriba, que están en los archivos de ejemplo.
 const body = (src: string, start: string) => src.slice(src.indexOf(start));
 const guide = (from: number, to?: number) => rattleSource('rattle/docs/GUIDE.md', from, to);
 ---
 <section id="raiz" class="wrap section">
-  <SectionHead kicker="01 / LA RAÍZ CUADRÁTICA">Dividir sin red</SectionHead>
+  <SectionHead kicker={t('01 / LA RAÍZ CUADRÁTICA', '01 / THE QUADRATIC ROOT')}>{t('Dividir sin red', 'Dividing without a net')}</SectionHead>
   <p class="lead">
-    La misma fórmula en tres lenguajes. Con <code>a = 0</code> o números enormes, TypeScript y Rust devuelven
-    <Term id="nan"><span class="bad">NaN</span></Term> o <Term id="infinito">infinito</Term> sin avisar. En Rattle no
-    hay <Term id="ejecutable">ejecutable</Term> verificado hasta que alguien demuestre que no sale NaN.
+    {locale === 'en' ? (<Fragment>
+      The same formula in three languages. With <code>a = 0</code> or huge numbers, TypeScript and Rust return
+      <Term id="nan"><span class="bad">NaN</span></Term> or <Term id="infinito">infinity</Term> without a word. In Rattle
+      there is no verified <Term id="ejecutable">executable</Term> until someone proves that NaN can't come out.
+    </Fragment>) : (<Fragment>
+      La misma fórmula en tres lenguajes. Con <code>a = 0</code> o números enormes, TypeScript y Rust devuelven
+      <Term id="nan"><span class="bad">NaN</span></Term> o <Term id="infinito">infinito</Term> sin avisar. En Rattle no
+      hay <Term id="ejecutable">ejecutable</Term> verificado hasta que alguien demuestre que no sale NaN.
+    </Fragment>)}
   </p>
 
   <div class="pair">
@@ -34,106 +44,167 @@ const guide = (from: number, to?: number) => rattleSource('rattle/docs/GUIDE.md'
   <div class="gap">
     <CodePanel
       label="Rattle"
-      note="sin a ≠ 0 demostrado → no hay ejecutable verificado"
+      note={t('sin a ≠ 0 demostrado → no hay ejecutable verificado', 'without a proof that a ≠ 0 → no verified executable')}
       tone="proof"
       code={rattleRoot}
       highlight={['#[total]', 'requires', 'ensures']}
     />
-    <p class="source"><a href={snippetSource('quadratic-root')}>Fuente: tests/programs/quadratic/roots/src/lib.rt</a></p>
+    <p class="source"><a href={snippetSource('quadratic-root')}>{t('Fuente', 'Source')}: tests/programs/quadratic/roots/src/lib.rt</a></p>
   </div>
 
   <div class="prose">
     <p>
-      La fórmula de <code>a·x² + b·x + c</code> se rompe de varias maneras: <code>a</code> vale cero, el discriminante
-      es negativo, o los números son tan grandes que un producto llega a infinito, y entonces infinito menos infinito o
-      infinito por cero dan NaN. En TypeScript y en Rust nada avisa: el código corre y devuelve el NaN como un número
-      más. Con <Term id="float">floats</Term>, las cuentas de Rust nunca entran en <Term id="panico">pánico</Term> (con
-      enteros sí: al dividir por cero siempre, y por <Term id="overflow">overflow</Term> en debug). Los tests del repo
-      muestran el NaN y el infinito en los dos lenguajes.
+      {locale === 'en' ? (<Fragment>
+        The formula for <code>a·x² + b·x + c</code> breaks in several ways: <code>a</code> is zero, the discriminant is
+        negative, or the numbers are so large that a product reaches infinity, and then infinity minus infinity or infinity
+        times zero give NaN. In TypeScript and Rust nothing warns you: the code runs and returns the NaN like any other
+        number. With <Term id="float">floats</Term>, Rust's arithmetic never <Term id="panico">panics</Term> (with integers it
+        does: always when dividing by zero, and on <Term id="overflow">overflow</Term> in debug builds). The repo's tests show
+        the NaN and the infinity in both languages.
+      </Fragment>) : (<Fragment>
+        La fórmula de <code>a·x² + b·x + c</code> se rompe de varias maneras: <code>a</code> vale cero, el discriminante
+        es negativo, o los números son tan grandes que un producto llega a infinito, y entonces infinito menos infinito o
+        infinito por cero dan NaN. En TypeScript y en Rust nada avisa: el código corre y devuelve el NaN como un número
+        más. Con <Term id="float">floats</Term>, las cuentas de Rust nunca entran en <Term id="panico">pánico</Term> (con
+        enteros sí: al dividir por cero siempre, y por <Term id="overflow">overflow</Term> en debug). Los tests del repo
+        muestran el NaN y el infinito en los dos lenguajes.
+      </Fragment>)}
     </p>
     <p>
-      Un <Term id="test-propiedades">test por propiedades</Term> con fast-check, con la semilla fija que usa el test
-      del repo, falla al quinto intento, porque prueba a propósito valores extremos, y lo simplifica hasta <code>[-4.49423283715579e307, 0, 0]</code>:
-      <code>4·a</code> se va a menos infinito, y eso por cero da NaN. Encontró ese caso porque buscó en los bordes. Que
-      un test por propiedades pase no prueba que no haya otros.
+      {locale === 'en' ? (<Fragment>
+        A <Term id="test-propiedades">property-based test</Term> with fast-check, using the fixed seed from the repo's test,
+        fails on the fifth try, because it deliberately tries extreme values, and it shrinks the case to
+        <code>[-4.49423283715579e307, 0, 0]</code>: <code>4·a</code> goes to minus infinity, and that times zero gives NaN. It
+        found that case because it looked at the edges. A property-based test that passes doesn't prove there are no others.
+      </Fragment>) : (<Fragment>
+        Un <Term id="test-propiedades">test por propiedades</Term> con fast-check, con la semilla fija que usa el test
+        del repo, falla al quinto intento, porque prueba a propósito valores extremos, y lo simplifica hasta <code>[-4.49423283715579e307, 0, 0]</code>:
+        <code>4·a</code> se va a menos infinito, y eso por cero da NaN. Encontró ese caso porque buscó en los bordes. Que
+        un test por propiedades pase no prueba que no haya otros.
+      </Fragment>)}
     </p>
   </div>
 
-  <h3 class="h3">Probalo: en qué cuenta se rompe</h3>
+  <h3 class="h3">{t('Probalo: en qué cuenta se rompe', 'Try it: which operation breaks')}</h3>
   <p class="lead-in">
-    Elegí un caso o escribí tus números. Cada renglón es una cuenta de la función, en orden. Mirá en cuál aparece el
-    primer infinito o el primer NaN, y qué dice el contrato de Rattle sobre esos mismos números.
+    {t('Elegí un caso o escribí tus números. Cada renglón es una cuenta de la función, en orden. Mirá en cuál aparece el primer infinito o el primer NaN, y qué dice el contrato de Rattle sobre esos mismos números.', "Pick a case or type your own numbers. Each row is one of the function's operations, in order. See which one gives the first infinity or the first NaN, and what Rattle's contract says about those same numbers.")}
   </p>
   <RootRun />
 
-  <h3 class="h3">Qué dice el contrato, cláusula por cláusula</h3>
+  <h3 class="h3">{t('Qué dice el contrato, cláusula por cláusula', 'What the contract says, clause by clause')}</h3>
   <p class="lead-in">
-    En Rattle lo que cambia son las cláusulas entre la firma y el cuerpo: el <Term id="contrato">contrato</Term>.
-    Nunca se ejecutan: son afirmaciones que alguien tiene que demostrar y que <Term id="antt">AnTT</Term>, el
-    <Term id="verificador">verificador</Term>, chequea (<a href={guide(63)}>guía</a>). Están escritas con símbolos
-    que asustan un poco la primera vez. Tocá cada una.
+    {locale === 'en' ? (<Fragment>
+      In Rattle, what changes is the clauses between the signature and the body: the <Term id="contrato">contract</Term>.
+      They never run: they are statements that someone has to prove and that <Term id="antt">AnTT</Term>, the
+      <Term id="verificador">checker</Term>, checks (<a href={guide(63)}>guide</a>). They are written with symbols that look
+      a bit scary the first time. Tap each one.
+    </Fragment>) : (<Fragment>
+      En Rattle lo que cambia son las cláusulas entre la firma y el cuerpo: el <Term id="contrato">contrato</Term>.
+      Nunca se ejecutan: son afirmaciones que alguien tiene que demostrar y que <Term id="antt">AnTT</Term>, el
+      <Term id="verificador">verificador</Term>, chequea (<a href={guide(63)}>guía</a>). Están escritas con símbolos
+      que asustan un poco la primera vez. Tocá cada una.
+    </Fragment>)}
   </p>
   <ContractReader />
   <div class="prose">
     <p>
-      <strong>Lo que el contrato no promete:</strong> el contrato de <code>root</code> prohíbe NaN, no infinito. Con
-      un <code>a</code> diminuto y un <code>b</code> grande, <code>root</code> puede devolver infinito y el contrato se
-      cumple igual. Tampoco promete precisión frente a la raíz real: promete la fórmula con cada operación redondeada
-      como <Term id="ieee754">IEEE 754</Term>. Probalos arriba con los botones "Cumple el contrato y da ∞" y "Cumple el contrato y da 0".
+      {locale === 'en' ? (<Fragment>
+        <strong>What the contract doesn't promise:</strong> <code>root</code>'s contract rules out NaN, not infinity. With a
+        tiny <code>a</code> and a large <code>b</code>, <code>root</code> can return infinity and the contract still holds. Nor
+        does it promise accuracy against the real root: it promises the formula with each operation rounded as in
+        <Term id="ieee754">IEEE 754</Term>. Try both above with the buttons "Meets the contract, gives ∞" and "Meets the
+        contract, gives 0".
+      </Fragment>) : (<Fragment>
+        <strong>Lo que el contrato no promete:</strong> el contrato de <code>root</code> prohíbe NaN, no infinito. Con
+        un <code>a</code> diminuto y un <code>b</code> grande, <code>root</code> puede devolver infinito y el contrato se
+        cumple igual. Tampoco promete precisión frente a la raíz real: promete la fórmula con cada operación redondeada
+        como <Term id="ieee754">IEEE 754</Term>. Probalos arriba con los botones "Cumple el contrato y da ∞" y "Cumple el contrato y da 0".
+      </Fragment>)}
     </p>
     <p>
-      Y no es una regla de todo Rattle. Solo los operadores entre floats y <code>sqrt</code> obligan a demostrar que
-      no sale NaN: otros métodos, como <code>mul_add</code>, pueden dar uno en un programa verificado, y el tipo
-      <code>MaybeNan</code> los permite a propósito (<a href={guide(211)}>guía</a>).
+      {locale === 'en' ? (<Fragment>
+        And it isn't a rule for all of Rattle. Only the operators on floats and <code>sqrt</code> make you prove that NaN
+        can't come out: other methods, such as <code>mul_add</code>, can give one in a verified program, and the type
+        <code>MaybeNan</code> allows them on purpose (<a href={guide(211)}>guide</a>).
+      </Fragment>) : (<Fragment>
+        Y no es una regla de todo Rattle. Solo los operadores entre floats y <code>sqrt</code> obligan a demostrar que
+        no sale NaN: otros métodos, como <code>mul_add</code>, pueden dar uno en un programa verificado, y el tipo
+        <code>MaybeNan</code> los permite a propósito (<a href={guide(211)}>guía</a>).
+      </Fragment>)}
     </p>
   </div>
 
-  <h3 class="h3">De dónde salen las demostraciones</h3>
+  <h3 class="h3">{t('De dónde salen las demostraciones', 'Where the proofs come from')}</h3>
   <p class="lead-in">
-    El compilador no adivina qué hay que demostrar: lo saca del código. Los operadores aritméticos entre floats y
-    <code>sqrt</code> obligan a demostrar que no dan NaN, aunque la función no tenga contrato
-    (<a href={guide(209)}>guía</a>, <a href={rattleSource('rattle/docs/REFERENCE.md', 413)}>referencia</a>). Cada
-    llamada, a demostrar el <Term id="requires">requires</Term> de la función llamada. Cada <code>return</code>, a
-    demostrar el <Term id="ensures">ensures</Term>. A cada una de esas deudas Rattle la llama
-    <Term id="meta">meta</Term>, y el build muestra las que quedan abiertas (<a href={guide(147)}>guía</a>). Para
-    <code>root</code> son doce, y la <Term id="demostracion">demostración</Term> de cada una está escrita a mano en el
-    repo.
+    {locale === 'en' ? (<Fragment>
+      The compiler doesn't guess what has to be proven: it gets it from the code. Arithmetic operators on floats and
+      <code>sqrt</code> make you prove that they don't give NaN, even if the function has no contract
+      (<a href={guide(209)}>guide</a>, <a href={rattleSource('rattle/docs/REFERENCE.md', 413)}>reference</a>). Each call
+      makes you prove the <Term id="requires">requires</Term> of the function being called. Each <code>return</code>, the
+      <Term id="ensures">ensures</Term>. Rattle calls each of those debts a <Term id="meta">goal</Term>, and the build prints
+      the ones that are still open (<a href={guide(147)}>guide</a>). For <code>root</code> there are twelve, and the
+      <Term id="demostracion">proof</Term> of each one is written by hand in the repo.
+    </Fragment>) : (<Fragment>
+      El compilador no adivina qué hay que demostrar: lo saca del código. Los operadores aritméticos entre floats y
+      <code>sqrt</code> obligan a demostrar que no dan NaN, aunque la función no tenga contrato
+      (<a href={guide(209)}>guía</a>, <a href={rattleSource('rattle/docs/REFERENCE.md', 413)}>referencia</a>). Cada
+      llamada, a demostrar el <Term id="requires">requires</Term> de la función llamada. Cada <code>return</code>, a
+      demostrar el <Term id="ensures">ensures</Term>. A cada una de esas deudas Rattle la llama
+      <Term id="meta">meta</Term>, y el build muestra las que quedan abiertas (<a href={guide(147)}>guía</a>). Para
+      <code>root</code> son doce, y la <Term id="demostracion">demostración</Term> de cada una está escrita a mano en el
+      repo.
+    </Fragment>)}
   </p>
   <GoalsMap />
 
-  <h3 class="h3">Dónde vive cada cosa</h3>
+  <h3 class="h3">{t('Dónde vive cada cosa', 'Where everything lives')}</h3>
   <p class="lead-in">
-    Un <Term id="crate">crate</Term> de Rattle guarda el código, las especificaciones y las demostraciones en carpetas
-    separadas. Este es el de la raíz. Tocá un archivo para ver qué tiene.
+    {locale === 'en' ? (<Fragment>
+      A Rattle <Term id="crate">crate</Term> keeps its code, specifications and proofs in separate folders. This is the one
+      for the root. Tap a file to see what it holds.
+    </Fragment>) : (<Fragment>
+      Un <Term id="crate">crate</Term> de Rattle guarda el código, las especificaciones y las demostraciones en carpetas
+      separadas. Este es el de la raíz. Tocá un archivo para ver qué tiene.
+    </Fragment>)}
   </p>
   <FilesTree />
 
-  <h3 class="h3">Quién paga el requires</h3>
-  <p class="prose">El programa que lee los coeficientes de la entrada tiene que demostrar que <code>a</code> no es cero antes de llamar a <code>root</code>:</p>
+  <h3 class="h3">{t('Quién paga el requires', 'Who pays for the requires')}</h3>
+  <p class="prose">{locale === 'en' ? (<Fragment>The program that reads the coefficients from its input has to prove that <code>a</code> isn't zero before calling <code>root</code>:</Fragment>) : (<Fragment>El programa que lee los coeficientes de la entrada tiene que demostrar que <code>a</code> no es cero antes de llamar a <code>root</code>:</Fragment>)}</p>
   <div class="pair">
-    <CodePanel label="Rattle · el chequeo" tone="proof" code={rattleInRange} highlight={['a != 0.0']} size="sm" />
-    <CodePanel label="Rattle · la llamada" code={rattleCall} size="sm" />
+    <CodePanel label={t('Rattle · el chequeo', 'Rattle · the check')} tone="proof" code={rattleInRange} highlight={['a != 0.0']} size="sm" />
+    <CodePanel label={t('Rattle · la llamada', 'Rattle · the call')} code={rattleCall} size="sm" />
   </div>
   <p class="source">
-    Fuente: tests/programs/quadratic/solve/src/main.rt, <a href={snippetSource('quadratic-in-range')}>el chequeo</a> y
-    <a href={snippetSource('quadratic-call')}>la llamada</a>
+    {locale === 'en' ? (<Fragment>
+      Source: tests/programs/quadratic/solve/src/main.rt, <a href={snippetSource('quadratic-in-range')}>the check</a> and
+      <a href={snippetSource('quadratic-call')}>the call</a>
+    </Fragment>) : (<Fragment>
+      Fuente: tests/programs/quadratic/solve/src/main.rt, <a href={snippetSource('quadratic-in-range')}>el chequeo</a> y
+      <a href={snippetSource('quadratic-call')}>la llamada</a>
+    </Fragment>)}
   </p>
   <p class="prose after">
-    Ese chequeo sí corre: es código común. Lo que cambia es que, si le sacás <code>a != 0.0</code> y su parte en la
-    especificación, el build ya no acepta la llamada a <code>root</code>. Abajo podés probar ese cambio y otros.
+    {locale === 'en' ? (<Fragment>
+      That check does run: it's ordinary code. What changes is that if you remove <code>a != 0.0</code> and its part of the
+      specification, the build no longer accepts the call to <code>root</code>. You can try that change and others below.
+    </Fragment>) : (<Fragment>
+      Ese chequeo sí corre: es código común. Lo que cambia es que, si le sacás <code>a != 0.0</code> y su parte en la
+      especificación, el build ya no acepta la llamada a <code>root</code>. Abajo podés probar ese cambio y otros.
+    </Fragment>)}
   </p>
 
-  <h3 class="h3">Rompé el código</h3>
+  <h3 class="h3">{t('Rompé el código', 'Break the code')}</h3>
   <VariantsLab />
 
-  <h3 class="h3">Cuándo te enterás del error</h3>
+  <h3 class="h3">{t('Cuándo te enterás del error', 'When you find out about the bug')}</h3>
   <WhenYouFind
     rows={[
-      { who: 'TypeScript', stage: 2, note: 'NaN en silencio', tone: 'bad' },
-      { who: 'Rust', stage: 2, note: 'NaN en silencio', tone: 'bad' },
-      { who: 'Test unitario', stage: 1, note: 'Si pensaste el caso', tone: 'plain' },
-      { who: 'Test por propiedades', stage: 1, note: 'Si el azar o los valores extremos caen ahí', tone: 'plain' },
-      { who: 'Rattle', stage: 0, note: 'Lo que el contrato cubre, antes de que exista el binario', tone: 'ok' },
+      { who: 'TypeScript', stage: 2, note: t('NaN en silencio', 'Silent NaN'), tone: 'bad' },
+      { who: 'Rust', stage: 2, note: t('NaN en silencio', 'Silent NaN'), tone: 'bad' },
+      { who: t('Test unitario', 'Unit test'), stage: 1, note: t('Si pensaste el caso', 'If you thought of the case'), tone: 'plain' },
+      { who: t('Test por propiedades', 'Property-based test'), stage: 1, note: t('Si el azar o los valores extremos caen ahí', 'If chance or the extreme values land there'), tone: 'plain' },
+      { who: 'Rattle', stage: 0, note: t('Lo que el contrato cubre, antes de que exista el binario', 'Whatever the contract covers, before the binary exists'), tone: 'ok' },
     ]}
   />
 </section>

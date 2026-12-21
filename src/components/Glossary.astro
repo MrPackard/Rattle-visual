@@ -2,21 +2,30 @@
 // Las tarjetas que abren las palabras marcadas con <Term>, y la lista completa al
 // final de la página. Usa la API Popover del navegador: se cierran tocando afuera o con Esc.
 import { GLOSSARY } from '../data/glossary';
+import { toLocale, translator } from '../lib/locale';
+
+const locale = toLocale(Astro.currentLocale);
+const t = translator(locale);
 
 // El texto entre acentos graves va como código.
 const parts = (text: string) => text.split('`').map((piece, i) => ({ piece, isCode: i % 2 === 1 }));
-const entries = GLOSSARY.map((entry) => ({ ...entry, parts: parts(entry.text) }));
+const entries = GLOSSARY.map((entry) => ({
+  id: entry.id,
+  term: entry.term[locale],
+  parts: parts(entry.text[locale]),
+  sources: entry.sources?.map((source) => ({ href: source.href, label: source.label[locale] })),
+}));
 ---
 <section class="wrap glossary" aria-labelledby="glosario-titulo">
   <details>
-    <summary id="glosario-titulo">Glosario: las {GLOSSARY.length} palabras que se pueden tocar en esta página</summary>
+    <summary id="glosario-titulo">{t(`Glosario: las ${GLOSSARY.length} palabras que se pueden tocar en esta página`, `Glossary: the ${GLOSSARY.length} words you can tap on this page`)}</summary>
     <dl>
       {entries.map((entry) => (
         <div class="entry" id={`gl-${entry.id}`}>
           <dt>{entry.term}</dt>
           <dd>
             {entry.parts.map(({ piece, isCode }) => (isCode ? <code>{piece}</code> : piece))}
-            {entry.sources?.map((source) => <a href={source.href}>Fuente: {source.label}</a>)}
+            {entry.sources?.map((source) => <a href={source.href}>{t('Fuente', 'Source')}: {source.label}</a>)}
           </dd>
         </div>
       ))}
@@ -24,18 +33,18 @@ const entries = GLOSSARY.map((entry) => ({ ...entry, parts: parts(entry.text) })
   </details>
 </section>
 {entries.map((entry) => (
-  <div class="gloss" id={`g-${entry.id}`} popover role="group" aria-label={`Glosario: ${entry.term}`}>
+  <div class="gloss" id={`g-${entry.id}`} popover role="group" aria-label={t(`Glosario: ${entry.term}`, `Glossary: ${entry.term}`)}>
     <p class="gloss-term">{entry.term}</p>
     <p class="gloss-text">{entry.parts.map(({ piece, isCode }) => (isCode ? <code>{piece}</code> : piece))}</p>
     <div class="gloss-foot">
       {entry.sources ? (
         <span class="gloss-sources">
-          {entry.sources.map((source) => <a href={source.href}>Fuente: {source.label}</a>)}
+          {entry.sources.map((source) => <a href={source.href}>{t('Fuente', 'Source')}: {source.label}</a>)}
         </span>
       ) : (
-        <span>Vocabulario general</span>
+        <span>{t('Vocabulario general', 'General vocabulary')}</span>
       )}
-      <button type="button" class="chip" popovertarget={`g-${entry.id}`} popovertargetaction="hide">Cerrar</button>
+      <button type="button" class="chip" popovertarget={`g-${entry.id}`} popovertargetaction="hide">{t('Cerrar', 'Close')}</button>
     </div>
   </div>
 ))}

@@ -9,6 +9,10 @@ import { rattleSource, snippetSource } from '../lib/sources';
 import rootCode from '../../snippets/rattle/quadratic-root.rt?raw';
 import proofCode from '../../snippets/rattle/quadratic-proof-root.antt?raw';
 import sqrtCode from '../../snippets/rattle/core-sqrt.rt?raw';
+import { toLocale, translator } from '../lib/locale';
+
+const locale = toLocale(Astro.currentLocale);
+const t = translator(locale);
 
 const body = sliceLines(rootCode, ...BODY_LINES);
 const derivation = (from: number, to?: number) => rattleSource('rattle/compiler/proving/derivation/README.md', from, to);
@@ -17,24 +21,24 @@ const noNan = (lines: readonly [number, number]) =>
 
 const KINDS: Record<GoalKind, { label: string; text: string; sources: { label: string; href: string }[] }> = {
   'float-op': {
-    label: 'una cuenta con floats',
-    text: 'Cada operación aritmética con floats deja una meta: demostrar que no da NaN. El nombre lleva la variable que recibe el valor: discriminant, para las cuentas de la primera línea. Las de la última línea no se guardan en ninguna variable del código, y sus metas llevan result. Si un nombre se repite, los siguientes suman un número.',
+    label: t('una cuenta con floats', 'a float operation'),
+    text: t('Cada operación aritmética con floats deja una meta: demostrar que no da NaN. El nombre lleva la variable que recibe el valor: discriminant, para las cuentas de la primera línea. Las de la última línea no se guardan en ninguna variable del código, y sus metas llevan result. Si un nombre se repite, los siguientes suman un número.', "Each arithmetic operation on floats leaves a goal: prove that it doesn't give NaN. The name carries the variable that gets the value: discriminant, for the operations on the first line. Those on the last line aren't stored in any variable in the code, and their goals carry result. If a name repeats, the later ones add a number."),
     sources: [
-      { label: 'cómo se nombra', href: derivation(44) },
-      { label: 'los nombres repetidos', href: derivation(139) },
+      { label: t('cómo se nombra', 'how it is named'), href: derivation(44) },
+      { label: t('los nombres repetidos', 'repeated names'), href: derivation(139) },
     ],
   },
   'call-requires': {
-    label: 'el requires de una llamada',
-    text: 'Llamar a una función obliga a demostrar su requires. Acá es el de sqrt, de la biblioteca de Rattle.',
-    sources: [{ label: 'fuente', href: derivation(49) }],
+    label: t('el requires de una llamada', "a call's requires"),
+    text: t('Llamar a una función obliga a demostrar su requires. Acá es el de sqrt, de la biblioteca de Rattle.', "Calling a function obliges you to prove its requires. Here it's the one for sqrt, from Rattle's library."),
+    sources: [{ label: t('fuente', 'source'), href: derivation(49) }],
   },
   returns: {
-    label: 'una cláusula del ensures',
-    text: 'Cada return tiene que cumplir cada cláusula del ensures. La cláusula que se llama value da la meta returns (es el nombre que también recibe una primera cláusula sin nombre); las demás, returns-clause- y su nombre. Un return que está dentro de una rama suma el nombre de esa rama.',
+    label: t('una cláusula del ensures', 'an ensures clause'),
+    text: t('Cada return tiene que cumplir cada cláusula del ensures. La cláusula que se llama value da la meta returns (es el nombre que también recibe una primera cláusula sin nombre); las demás, returns-clause- y su nombre. Un return que está dentro de una rama suma el nombre de esa rama.', 'Each return has to meet each ensures clause. The clause called value gives the goal returns (value is also the name that an unnamed first clause gets); the others give returns-clause- plus their name. A return inside a branch adds the name of that branch.'),
     sources: [
-      { label: 'cómo se nombra', href: derivation(99) },
-      { label: 'la rama en el nombre', href: derivation(139) },
+      { label: t('cómo se nombra', 'how it is named'), href: derivation(99) },
+      { label: t('la rama en el nombre', 'the branch in the name'), href: derivation(139) },
     ],
   },
 };
@@ -42,17 +46,17 @@ const facts = Object.keys(FACT_LABELS) as Fact[];
 const nonzeroGoals = goalsUsing('nonzero-a');
 ---
 <div class="widget goals">
-  <p class="widget-label">Cada cuenta deja una deuda: las {GOALS.length} metas de root</p>
+  <p class="widget-label">{t(`Cada cuenta deja una deuda: las ${GOALS.length} metas de root`, `Every operation leaves a debt: root's ${GOALS.length} goals`)}</p>
   <div class="cols">
     <div class="left">
       <div class="body">
-        <CodeLines label="Rattle · el cuerpo de root" note="tocá lo subrayado" code={body} marks={BODY_MARKS} markHint="ver la meta que deja esta parte" />
+        <CodeLines label={t('Rattle · el cuerpo de root', "Rattle · root's body")} note={t('tocá lo subrayado', 'tap what is underlined')} code={body} marks={BODY_MARKS} markHint={t('ver la meta que deja esta parte', 'see the goal this part leaves')} />
       </div>
-      <ol class="list" role="list" aria-label="Las metas, en el orden del registro">
+      <ol class="list" role="list" aria-label={t('Las metas, en el orden del registro', 'The goals, in the order of the record')}>
         {GOALS.map((goal, i) => (
           <li>
             <button type="button" class="goal" data-goal={i} data-mark={goal.mark} data-uses={goal.uses.join(' ')} aria-pressed="false">
-              <span class="n">{i + 1}</span><span>{goal.short}</span>
+              <span class="n">{i + 1}</span><span>{goal.short[locale]}</span>
             </button>
           </li>
         ))}
@@ -64,65 +68,83 @@ const nonzeroGoals = goalsUsing('nonzero-a');
       <div class="panels">
         {GOALS.map((goal, i) => (
           <article class="panel" data-panel={i} data-lines={goal.lines.join('-')} hidden={i !== 0}>
-            <p class="k">Meta {i + 1} de {GOALS.length} · {KINDS[goal.kind].label}</p>
+            <p class="k">{t('Meta', 'Goal')} {i + 1} {t('de', 'of')} {GOALS.length} · {KINDS[goal.kind].label}</p>
             <p class="name"><code>{goal.name}</code></p>
-            <p class="claim"><b>Hay que demostrar:</b> {goal.claim}</p>
+            <p class="claim"><b>{t('Hay que demostrar', 'To prove')}:</b> {goal.claim[locale]}</p>
             <p>{KINDS[goal.kind].text} ({KINDS[goal.kind].sources.map((s, n) => <Fragment>{n > 0 && ', '}<a href={s.href}>{s.label}</a></Fragment>)})</p>
             {goal.kind === 'call-requires' && (
               <figure class="mini">
-                <figcaption>Rattle · sqrt, en la biblioteca</figcaption>
+                <figcaption>{t('Rattle · sqrt, en la biblioteca', 'Rattle · sqrt, in the library')}</figcaption>
                 <pre>{sqrtCode.replace(/\n$/, '')}</pre>
-                <a href={snippetSource('core-sqrt')}>Fuente: library/core/src/num.rt</a>
+                <a href={snippetSource('core-sqrt')}>{t('Fuente', 'Source')}: library/core/src/num.rt</a>
               </figure>
             )}
             <div class="uses">
-              <b>Qué usa la demostración del repo:</b>
+              <b>{t('Qué usa la demostración del repo:', "What the repo's proof uses:")}</b>
               {goal.uses.length === 0 ? (
-                <span>nada, sale sola.</span>
+                <span>{t('nada, sale sola.', 'nothing, it proves itself.')}</span>
               ) : (
-                <ul role="list">{goal.uses.map((fact) => <li class="tag trusted">{FACT_LABELS[fact]}</li>)}</ul>
+                <ul role="list">{goal.uses.map((fact) => <li class="tag trusted">{FACT_LABELS[fact][locale]}</li>)}</ul>
               )}
             </div>
             {goal.lemma && (
-              <p>El lema que hace el trabajo: <a href={noNan(goal.lemma.lines)}><code>{goal.lemma.name}</code>, en proofs/NoNan.antt</a>.</p>
+              <p>{t('El lema que hace el trabajo', 'The lemma that does the work')}: <a href={noNan(goal.lemma.lines)}><code>{goal.lemma.name}</code>, {t('en', 'in')} proofs/NoNan.antt</a>.</p>
             )}
           </article>
         ))}
       </div>
       <div class="walk">
-        <button type="button" class="btn quiet" data-walk="-1">← Anterior</button>
-        <button type="button" class="btn" data-walk="1">Siguiente meta →</button>
+        <button type="button" class="btn quiet" data-walk="-1">{t('← Anterior', '← Previous')}</button>
+        <button type="button" class="btn" data-walk="1">{t('Siguiente meta →', 'Next goal →')}</button>
       </div>
     </div>
   </div>
 
   <div class="record">
-    <CodeLines label="AnTT · roots/proofs/Root.antt" note="el registro: un campo por meta" code={proofCode} maxHeight={300} />
-    <p class="source"><a href={snippetSource('quadratic-proof-root')}>Fuente: roots/proofs/Root.antt</a></p>
+    <CodeLines label="AnTT · roots/proofs/Root.antt" note={t('el registro: un campo por meta', 'the record: one field per goal')} code={proofCode} maxHeight={300} />
+    <p class="source"><a href={snippetSource('quadratic-proof-root')}>{t('Fuente', 'Source')}: roots/proofs/Root.antt</a></p>
   </div>
 
   <div class="facts">
-    <p><b>¿Para qué sirve cada dato?</b> Tocá uno y mirá qué metas lo usan.</p>
-    <div class="chips" role="group" aria-label="Datos que usan las demostraciones">
+    <p>{locale === 'en' ? (<Fragment><b>What is each fact for?</b> Tap one to see which goals use it.</Fragment>) : (<Fragment><b>¿Para qué sirve cada dato?</b> Tocá uno y mirá qué metas lo usan.</Fragment>)}</p>
+    <div class="chips" role="group" aria-label={t('Datos que usan las demostraciones', 'Facts the proofs use')}>
       {facts.map((fact) => (
-        <button type="button" class="chip" data-fact={fact} aria-pressed="false">{FACT_LABELS[fact]} · {goalsUsing(fact).length}</button>
+        <button type="button" class="chip" data-fact={fact} aria-pressed="false">{FACT_LABELS[fact][locale]} · {goalsUsing(fact).length}</button>
       ))}
     </div>
     <p class="footnote">
-      "a no es cero" lo usan solo las metas {nonzeroGoals.join(' y ')}: la de la división y la cláusula
-      <code>not_nan</code> del último <code>return</code>, que se demuestran con el mismo lema. Ese lema necesita el
-      dato para mostrar que 2·a no es cero (<a href={noNan([144, 170])}>proofs/NoNan.antt</a>). Los datos son lo que el
-      compilador anota en cada paso del camino: el requires al empezar, cómo se calculó cada variable, hacia dónde fue
-      cada <code>if</code>, lo que garantiza cada función llamada y el rango del tipo de cada argumento
-      (<a href={derivation(80, 92)}>qué sabe una meta</a>, <a href={derivation(101)}>los rangos</a>).
+      {locale === 'en' ? (<Fragment>
+        "a is not zero" is used only by goals {nonzeroGoals.join(' and ')}: the one for the division and the
+        <code>not_nan</code> clause of the last <code>return</code>, which are proven with the same lemma. That lemma needs
+        the fact to show that 2·a isn't zero (<a href={noNan([144, 170])}>proofs/NoNan.antt</a>). The facts are what the
+        compiler records at each step of the way: the requires at the start, how each variable was computed, which way each
+        <code>if</code> went, what each called function guarantees, and the range of each argument's type
+        (<a href={derivation(80, 92)}>what a goal knows</a>, <a href={derivation(101)}>the ranges</a>).
+      </Fragment>) : (<Fragment>
+        "a no es cero" lo usan solo las metas {nonzeroGoals.join(' y ')}: la de la división y la cláusula
+        <code>not_nan</code> del último <code>return</code>, que se demuestran con el mismo lema. Ese lema necesita el
+        dato para mostrar que 2·a no es cero (<a href={noNan([144, 170])}>proofs/NoNan.antt</a>). Los datos son lo que el
+        compilador anota en cada paso del camino: el requires al empezar, cómo se calculó cada variable, hacia dónde fue
+        cada <code>if</code>, lo que garantiza cada función llamada y el rango del tipo de cada argumento
+        (<a href={derivation(80, 92)}>qué sabe una meta</a>, <a href={derivation(101)}>los rangos</a>).
+      </Fragment>)}
     </p>
     <p class="footnote">
-      Una demostración es un valor de un tipo que arma el compilador, con un campo por meta: demostrar una función es
-      como completar un struct (<a href={rattleSource('rattle/docs/GUIDE.md', 160)}>guía</a>). En este ejemplo los
-      {GOALS.length} campos están escritos a mano. Un crate puede poner una táctica por defecto, que intenta cada meta
-      que nadie demostró a mano (<a href={rattleSource('rattle/docs/GUIDE.md', 165)}>guía</a>). Con floats no alcanza:
-      no prueba ni <code>a * 2.0</code>, porque un argumento float puede ser NaN
-      (<a href={rattleSource('rattle/docs/REFERENCE.md', 413)}>referencia</a>).
+      {locale === 'en' ? (<Fragment>
+        A proof is a value of a type that the compiler builds, with one field per goal: proving a function is like filling in
+        a struct (<a href={rattleSource('rattle/docs/GUIDE.md', 160)}>guide</a>). In this example the {GOALS.length} fields
+        are written by hand. A crate can set a default tactic, which tries every goal that nobody has proven by hand
+        (<a href={rattleSource('rattle/docs/GUIDE.md', 165)}>guide</a>). With floats that isn't enough: it doesn't prove even
+        <code>a * 2.0</code>, because a float argument may be a NaN
+        (<a href={rattleSource('rattle/docs/REFERENCE.md', 413)}>reference</a>).
+      </Fragment>) : (<Fragment>
+        Una demostración es un valor de un tipo que arma el compilador, con un campo por meta: demostrar una función es
+        como completar un struct (<a href={rattleSource('rattle/docs/GUIDE.md', 160)}>guía</a>). En este ejemplo los
+        {GOALS.length} campos están escritos a mano. Un crate puede poner una táctica por defecto, que intenta cada meta
+        que nadie demostró a mano (<a href={rattleSource('rattle/docs/GUIDE.md', 165)}>guía</a>). Con floats no alcanza:
+        no prueba ni <code>a * 2.0</code>, porque un argumento float puede ser NaN
+        (<a href={rattleSource('rattle/docs/REFERENCE.md', 413)}>referencia</a>).
+      </Fragment>)}
     </p>
   </div>
 </div>
