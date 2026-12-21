@@ -75,7 +75,7 @@ const parts: Part[] = [
     text: [
       'MIR es la representación intermedia del compilador: tu programa en la forma que el compilador usa por dentro. Esa forma sí tiene un significado definido formalmente.',
       'El compilador convierte cada función, con sus contratos, en obligaciones de demostración sobre su MIR. Las de rutina las resuelve con lo que sabe el {{borrow-checker|borrow checker}}. El resto queda para una táctica o para una demostración escrita a mano.',
-      'El punto de partida no se demuestra: en el significado del MIR, las definiciones de la lógica y los enunciados de los teoremas se confía. También en los contratos de la biblioteca estándar, que son los que descartan los errores de memoria del heap.',
+      'El punto de partida no se demuestra: se confía en el significado del MIR, en las definiciones de la lógica y en los enunciados de los teoremas. También en los contratos de la biblioteca estándar, que son los que descartan los errores de memoria del heap.',
     ],
     sources: [
       { label: 'README', href: readme(38) },
@@ -110,7 +110,7 @@ const parts: Part[] = [
     heading: 'El backend: de MIR al ejecutable',
     text: [
       'Este es el tramo demostrado: cada backend tiene que demostrar que conserva el significado del programa. El teorema dice que cada corrida justa del ejecutable (una en la que ningún hilo se queda sin correr) se corresponde con una corrida justa de su MIR, salvo que maten al proceso.',
-      'Vale para programas verificados y sin código foráneo. Igual hay cosas que se confían: el enunciado de ese teorema, el programa que llama a AnTT y escribe el archivo ejecutable, y el ejecutable del compilador que corrés en tu máquina, que no está verificado (lo demostrado es el código fuente del backend).',
+      'Vale para programas verificados y sin código foráneo. Igual hay cosas en las que se confía: el enunciado de ese teorema, el programa que llama a AnTT y escribe el archivo ejecutable, y el ejecutable del compilador que corrés en tu máquina, que no está verificado (lo demostrado es el código fuente del backend).',
     ],
     sources: [
       { label: 'README', href: readme(38) },
@@ -130,7 +130,7 @@ const parts: Part[] = [
     status: 'proved',
     heading: 'El ejecutable',
     text: [
-      'El build entrega un ejecutable solo si AnTT demuestra que el MIR del programa cumple el contrato de main. El teorema del backend dice entonces que el ejecutable también lo cumple, sobre el modelo de x86-64 y Linux.',
+      'El build entrega un ejecutable verificado solo si AnTT demuestra que el MIR del programa cumple el contrato de main. El teorema del backend dice entonces que el ejecutable también lo cumple, sobre el modelo de x86-64 y Linux.',
       'Por ahora Rattle solo genera ejecutables para x86-64 y Linux.',
     ],
     sources: [

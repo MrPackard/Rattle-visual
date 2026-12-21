@@ -57,7 +57,7 @@ const entries = GLOSSARY.map((entry) => ({ ...entry, parts: parts(entry.text) })
   details { border-top: 1px solid var(--line); padding-top: 24px; }
   summary { font: 500 18px var(--display); cursor: pointer; }
   summary:focus-visible { outline: 3px solid var(--proof); outline-offset: 4px; }
-  dl { margin: 24px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px 32px; }
+  dl { margin: 24px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 20px 32px; }
   .entry { scroll-margin-top: 24px; }
   dt { font: 600 14px var(--mono); color: var(--proof); }
   dd { margin: 4px 0 0; font-size: 15px; color: var(--fg-soft); }

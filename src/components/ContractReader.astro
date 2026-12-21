@@ -32,7 +32,7 @@ const clauses: Clause[] = [
     line: 1,
     text: '#[total]',
     who: 'function',
-    says: 'La función no entra en pánico y termina, siempre que ningún hilo se quede sin tiempo de procesador. Sin esta marca, una función puede no devolver nunca, y entonces lo que promete "al devolver" no dice nada.',
+    says: 'La función no entra en pánico y termina, siempre que ningún hilo se quede sin tiempo de procesador. Sin esta marca, una función puede no devolver nunca, y lo que promete "al devolver" no dice nada de las corridas que no terminan.',
     specs: [],
     sources: [{ label: 'guía', href: guide(94) }],
   },
@@ -56,7 +56,7 @@ const clauses: Clause[] = [
     text: 'requires { specs.IsNonzero a }',
     who: 'caller',
     says: 'Antes de llamar, a no puede ser cero. En specs/ está dicho así: comparar a con zero da falso.',
-    why: 'Con a = 0, la última cuenta divide por 2·a, que es cero.',
+    why: 'Con a = 0, la última cuenta divide por 2·a = 0. Si el numerador también da 0, como en root(0, 2, 1), 0 ÷ 0 es NaN; si no, da infinito.',
     specs: [
       [16, 17],
       [1, 2],

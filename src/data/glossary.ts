@@ -62,7 +62,7 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
   {
     id: 'panico',
     term: 'Pánico',
-    text: 'En Rust y en Rattle, la forma en que un programa se frena de golpe ante un error que no sabe manejar. En Rust pasa, por ejemplo, al leer una posición que no existe. En Rattle ese caso no espera a la ejecución: hay que demostrar antes que la posición existe. La excepción es su dialecto Rust, donde también entra en pánico.',
+    text: 'En Rust y en Rattle, la forma en que un programa se frena de golpe ante un error que no sabe manejar. En Rust pasa, por ejemplo, al leer una posición que no existe. En Rattle, un índice fuera de rango o un overflow no esperan a la ejecución: hay que demostrar antes que no pasan. Pero una función sin #[never_panics] ni #[total] igual puede entrar en pánico (con panic! o unwrap, por ejemplo), y en Rattle un pánico mata el proceso sin correr destructores.',
     sources: [guide(199, 206), named(guide(37), 'guía: el dialecto Rust')],
   },
   {
@@ -97,7 +97,7 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
   {
     id: 'antt',
     term: 'AnTT',
-    text: 'El asistente de demostraciones de Anthropic. En su lenguaje se escriben los contratos y las pruebas de Rattle, y su verificador las chequea. Se parece a Agda o a Lean.',
+    text: 'El asistente de demostraciones de Anthropic. En su lenguaje se escriben los contratos y las demostraciones de Rattle, y su verificador las chequea. Se parece a Agda o a Lean.',
     sources: [guide(5)],
   },
   {
@@ -211,7 +211,7 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
   {
     id: 'borrow-checker',
     term: 'Borrow checker',
-    text: 'La parte del compilador que controla quién puede leer o escribir cada dato y hasta cuándo. La regla es la de Rust: cada valor tiene un solo dueño, que lo presta a muchos lectores o a un solo escritor. En Rattle resuelve las obligaciones de rutina, y no hace falta confiar en él: lo que produce lo chequea AnTT.',
+    text: 'La parte del compilador que controla quién puede leer o escribir cada dato y hasta cuándo. La regla es la de Rust: cada valor tiene un solo dueño, que lo presta a muchos lectores o a un solo escritor. En Rattle, el compilador usa lo que sabe el borrow checker para resolver las obligaciones de rutina, y no hace falta confiar en él: lo que produce lo chequea AnTT.',
     sources: [named(guide(3), 'guía: dueños y préstamos'), rattleReadme(7), threat(29)],
   },
   {

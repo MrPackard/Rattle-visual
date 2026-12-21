@@ -7,7 +7,7 @@ import { rattleSource } from '../lib/sources';
 const guide = (from: number, to?: number) => rattleSource('rattle/docs/GUIDE.md', from, to);
 const steps = [
   { n: 1, title: 'Dialecto Rust', text: 'Se demuestra que es seguro: sin {{comportamiento-indefinido|comportamiento indefinido}}. Puede entrar en pánico, no terminar o imprimir mal.', href: guide(48) },
-  { n: 2, title: 'Rattle sin contrato', text: 'Cada +, /, índice u operación con floats pide una prueba: sin overflow, sin dividir por cero, en rango, sin NaN.', href: guide(197, 211) },
+  { n: 2, title: 'Rattle sin contrato', text: 'Cada +, /, índice u operación con floats pide una demostración: sin overflow, sin dividir por cero, en rango, sin NaN.', href: guide(197, 211) },
   { n: 3, title: 'Contratos', text: 'requires: lo que demuestra quien llama. ensures: lo que la función garantiza si devuelve.', href: guide(91, 92) },
   { n: 4, title: '{{total|#[total]}}', text: 'No entra en pánico y termina, si ningún hilo queda sin CPU. Como una llamada al sistema puede quedar esperando, no hace IO.', href: guide(93, 94) },
 ];

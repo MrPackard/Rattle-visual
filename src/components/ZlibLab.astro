@@ -75,7 +75,7 @@ const steps = [
     </div>
 
     <div class="stream">
-      <p class="hint">Cada cuadro es un byte del flujo, escrito en hexadecimal. <b>Tocá uno para cambiarle un bit.</b></p>
+      <p class="hint">Cada cuadro es un byte del flujo, escrito en hexadecimal. <b>Tocá uno para invertirle el último bit</b> (el valor sube o baja en 1). Tocalo de nuevo para volverlo atrás.</p>
       <div class="zones">
         <div class="zone" data-zone="header" role="group" aria-label="Encabezado"><span class="zone-name">Encabezado · 2 bytes</span><div class="cells"></div></div>
         <div class="zone" data-zone="body" role="group" aria-label="Cuerpo"><span class="zone-name">Cuerpo · <span data-out="body-count"></span></span><div class="cells"></div></div>
@@ -120,7 +120,7 @@ const steps = [
     </div>
 
     <div class="contract">
-      <p class="contract-title"><b>Las tres cláusulas de <code>compress</code>, con el flujo tal como salió</b> (sin tus cambios)</p>
+      <p class="contract-title"><b>Las tres cláusulas del contrato de <code>compress</code>, aplicadas al flujo que armó tu navegador</b> (sin tus cambios; no es el <code>compress</code> de Rattle)</p>
       <ul class="clauses" role="list">
         {clauses.map((clause) => (
           <li data-clause={clause.id}>
