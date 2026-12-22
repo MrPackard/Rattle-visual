@@ -156,14 +156,14 @@ const repo = 'https://github.com/MrPackard/Rattle-visual/blob/main';
     {locale === 'en' ? (<Fragment>
       A thousand passing cases are a good sign, not a guarantee: they say nothing about input one thousand and one. The
       contract covers them all, with two caveats specific to this example, on top of what is trusted without a proof (section
-      03). First: the functions can abort if they run out of memory, and that is the only way they can fail
+      04). First: the functions can abort if they run out of memory, and that is the only way they can fail
       (<a href={readme(49)}>README</a>). Second: it holds as long as the reference decoder says what you think it says. That
       can't be proven, so the repo tests it against the real zlib. Where zlib differs from the RFCs, the reference copies
       zlib, except for two things that it refuses: preset dictionaries and extra bytes after the stream
       (<a href={readme(282)}>README</a>).
     </Fragment>) : (<Fragment>
       Mil casos que pasan son una buena señal, no una garantía: no dicen nada de la entrada mil uno. El contrato cubre
-      todas, con dos salvedades propias de este ejemplo, además de lo que se confía sin demostrar (sección 03). Una: las
+      todas, con dos salvedades propias de este ejemplo, además de lo que se confía sin demostrar (sección 04). Una: las
       funciones pueden abortar si se quedan sin memoria, y es la única forma en que pueden fallar
       (<a href={readme(49)}>README</a>). La otra: vale siempre que el decodificador de referencia diga lo que creés que
       dice. Eso no se puede demostrar, así que el repo lo testea contra la zlib real. Donde zlib se aparta de los RFC, la

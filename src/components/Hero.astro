@@ -14,6 +14,8 @@ const t = translator(locale);
   <div class="body">
     <p class="intro">
       {locale === 'en' ? (<Fragment>
+        If models are going to write most of the code, that code should come with a proof that a machine can check. That
+        is Rattle's bet (<a href={rattleSource('README.md', 14)}>README</a>).
         <a href={rattleSource('README.md')}>Rattle</a> is Anthropic's research language where each function can declare what
         it requires and what it guarantees, and the build doesn't give you a verified executable until the
         <Term id="verificador">checker</Term> has checked the <Term id="demostracion">proofs</Term>. The compiler handles
@@ -21,6 +23,8 @@ const t = translator(locale);
         (<a href={rattleSource('rattle/README.md', 7)}>rattle/ README</a>,
         <a href={rattleSource('README.md', 14)}>README</a>). Three hands-on examples, compared with Rust and TypeScript.
       </Fragment>) : (<Fragment>
+        Si los modelos van a escribir la mayor parte del código, conviene que ese código venga con una demostración que
+        una máquina pueda chequear. Esa es la apuesta de Rattle (<a href={rattleSource('README.md', 14)}>README</a>).
         <a href={rattleSource('README.md')}>Rattle</a> es el lenguaje de investigación de Anthropic donde cada función
         puede declarar qué exige y qué garantiza, y el build no da un ejecutable verificado hasta que el
         <Term id="verificador">verificador</Term> chequea las <Term id="demostracion">demostraciones</Term>. Las de
